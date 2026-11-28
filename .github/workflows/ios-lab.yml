@@ -109,7 +109,6 @@ jobs:
           restore-keys: spm-
 
       - name: App — simulator build (unsigned, Debug)
-        if: steps.cfg.outputs.mode == 'check'
         working-directory: ios
         run: |
           xcodegen
@@ -133,7 +132,6 @@ jobs:
           ls "$APP/PlugIns" 2>/dev/null && { echo "::error::psst lab must not embed extensions"; exit 1; } || true
 
       - name: Simulator — psst lab launch + gallery screenshots (L2 screens with mock data)
-        if: steps.cfg.outputs.mode == 'check'
         run: |
           set -uo pipefail
           APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/ElementX.app"
@@ -177,7 +175,7 @@ jobs:
           exit $fail
 
       - name: Upload gallery screenshots
-        if: always() && steps.cfg.outputs.mode == 'check'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: psst-lab-gallery

@@ -1,7 +1,7 @@
 {
  "ref": "lab/telegram",
- "mode": "check",
+ "mode": "release",
  "build_number": 3,
- "upload": false,
- "requested": "2026-11-28T16:27:43Z"
+ "upload": true,
+ "requested": "2026-11-28T17:12:37Z"
 }
