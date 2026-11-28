@@ -1332,3 +1332,11 @@ pätička pozvánky na webe), sú teraz na psst.pro — cez nastavenie permalink
   Element Call): iOS `scripts/psst-check-no-matrix-to.sh` (zdroje v `ios-unit`/`ios-release`, hotové IPA
   `--built`), Android `tools/psst/check-no-matrix-to.sh [apk]`, web `scripts/psst/check-no-matrix-to.mjs
   [--bundle]` (aj ako unit test).
+
+**D112 — psst 26.11.2 (10): oprava pádu pri zmene nastavení miestnosti (prenesené z psst lab L2-16).**
+`PsstRoomSettingsStore.apply` sa volá aj z vlákien Rust SDK (odber stavu miestnosti) a posielal notifikáciu na tom
+vlákne; pozorovatelia sú view modely na hlavnom aktore s Combine `.filter` pred `.receive(on:)` — v režime Swift 6
+môže kontrola izolácie appku ukončiť, keď niekto iný zmení miznúce správy alebo ochranu obrazovky pri otvorenom
+rozhovore alebo detaile. Oprava je jediný riadok: notifikácia sa posiela cez `DispatchQueue.main.async`. Nič iné sa
+v ostrej psst nemenilo (okrem čísla buildu a `release/latest.json`). Rovnaká oprava je v psst lab od buildu 3. Android chybu nemá (stav v `MutableStateFlow`, UI zbiera cez Compose `collectAsState` na hlavnom vlákne).
+Build 10 je len v TestFlighte (interná skupina psst); výmenu buildu vo verzii na kontrole robí majiteľ.

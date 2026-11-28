@@ -68,14 +68,14 @@
   ]
  },
  "ios": {
-  "build": 9,
+  "build": 10,
   "date": "20261128",
-  "note": "26.11.2 (9): psst.pro odkazy namiesto matrix.to (D111), LoRa",
+  "note": "26.11.2 (10): oprava pádu pri zmene miznúcich správ / ochrany obrazovky (L2-16)",
   "dir": "ios",
   "files": [
    {
-    "name": "psst-ios-20261128-b9.ipa",
-    "sha256": "1ec015f00e9a545ab17dcd3a8227011739f615fc70f5f971fc218c33d5919888"
+    "name": "psst-ios-20261128-b10.ipa",
+    "sha256": "b310e80c80395f4dc2d613012e9fedcc72f34868ec3d6ad014f3fc3500ed4f57"
    }
   ]
  }
