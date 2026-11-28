@@ -120,8 +120,8 @@ experimental_features:
   msc4388_mode: open
   # MSC3266 (room summary) a MSC4222 (state_after) sú v Synapse >= 1.165 stabilné → bez flagu.
 
-# MSC4140 delayed events (stabilná voľba)
-max_event_delay_duration: 24h
+# MSC4140 delayed events (stabilná voľba); L2: 366d — naplánované správy psst lab v nešifrovaných rozhovoroch (do 1 roka)
+max_event_delay_duration: 366d
 
 # --- Hovory: každý člen miestnosti sa môže pripojiť do skupinového hovoru ---
 # Element Web to nastavuje sám, ale miestnosti od iných klientov/botov by mali členstvo v hovore len pre
