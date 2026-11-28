@@ -1630,3 +1630,9 @@ dvoch zariadeniach sa nestratia, „Obnoviť pôvodné meno" sa šíri). Meno sa
 členoch, hovore (CallKit), vyhľadávaní a LoRa; nikdy neodchádza von (text zmienky, názov a adresa miestnosti
 používajú pôvodné meno). Neuplatní sa vo web view Element Call. Ostatní klienti ukážu súkromnú miestnosť
 „psst lab: súkromné nastavenia" so šifrovanými oznámeniami bez mien.
+
+**L2-20 — psst lab 26.11.2 (4): funkcie 11 a 12 v TestFlighte.** Build 4 (psst-ios `lab/telegram` d2adeb8, CI beh
+5 z 6 povolených) obsahuje všetkých 10 funkcií L2 a doplnky 11 (Vymazať históriu: „Len u mňa“ / „Aj u druhého“,
+„Opustiť“ zvlášť s varovaním) a 12 (vlastné mená kontaktov, šifrované, „Obnoviť pôvodné meno“). V CI prešli testy
+8 balíkov (305), kompilácia pre iOS, build pre simulátor, kontrola spustenia a snímky galérie; build je VALID,
+v internej skupine psst, `usesNonExemptEncryption=false`. Ostrá psst dostala len opravu L2-16 (D112, build 10).
