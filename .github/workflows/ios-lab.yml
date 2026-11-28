@@ -132,31 +132,49 @@ jobs:
           ! /usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$APP/Info.plist" | grep -qx ' *location'
           ls "$APP/PlugIns" 2>/dev/null && { echo "::error::psst lab must not embed extensions"; exit 1; } || true
 
-      - name: Simulator — psst lab gallery screenshots (L2 screens with mock data)
+      - name: Simulator — psst lab launch + gallery screenshots (L2 screens with mock data)
         if: steps.cfg.outputs.mode == 'check'
         run: |
-          set -euo pipefail
+          set -uo pipefail
           APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/ElementX.app"
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in sorted(d.items(),reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone') and x['name'].endswith('Pro')))")
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null
           xcrun simctl install "$UDID" "$APP"
-          OUT="$RUNNER_TEMP/gallery"; mkdir -p "$OUT"
-          xcrun simctl launch "$UDID" "$BUNDLE_ID" -PsstGallery list >/dev/null; sleep 8
+          OUT="$RUNNER_TEMP/gallery"; mkdir -p "$OUT/diag"; fail=0
+          running() { xcrun simctl spawn "$UDID" launchctl list | grep -q "UIKitApplication:$BUNDLE_ID"; }
+          diag() {
+            xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate 'processImagePath CONTAINS "ElementX.app"' > "$OUT/diag/log-$1.txt" 2>&1 || true
+            cp ~/Library/Logs/DiagnosticReports/ElementX* "$OUT/diag/" 2>/dev/null || true
+            tail -40 "$OUT/diag/log-$1.txt" || true
+          }
+          # 1. normal launch (no account → onboarding) must not crash
+          xcrun simctl launch --stdout="$OUT/diag/normal-stdout.txt" --stderr="$OUT/diag/normal-stderr.txt" "$UDID" "$BUNDLE_ID" || true
+          sleep 30
+          xcrun simctl io "$UDID" screenshot "$OUT/normal-launch.png" >/dev/null 2>&1 || true
+          if running; then echo "normal launch: running" | tee -a "$GITHUB_STEP_SUMMARY"; else echo "::error::psst lab not running 30 s after a normal launch"; diag normal; fail=1; fi
+          xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+          # 2. gallery list
+          xcrun simctl launch --stdout="$OUT/diag/list-stdout.txt" --stderr="$OUT/diag/list-stderr.txt" "$UDID" "$BUNDLE_ID" -PsstGallery list || true
           DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data)
-          cp "$DATA/Documents/psst-gallery.json" "$OUT/" || { echo "::error::gallery list not written"; exit 1; }
+          for i in $(seq 1 45); do [ -f "$DATA/Documents/psst-gallery.json" ] && break; sleep 2; done
+          if ! cp "$DATA/Documents/psst-gallery.json" "$OUT/"; then
+            echo "::error::gallery list not written"; cat "$OUT/diag/list-stdout.txt" "$OUT/diag/list-stderr.txt" 2>/dev/null | tail -20; diag list; exit 1
+          fi
+          xcrun simctl io "$UDID" screenshot "$OUT/gallery-list.png" >/dev/null 2>&1 || true
           python3 -c "import json;[print(s['id']) for s in json.load(open('$OUT/psst-gallery.json'))]" > "$OUT/ids.txt"
           echo "gallery screens: $(wc -l < "$OUT/ids.txt")" | tee -a "$GITHUB_STEP_SUMMARY"
+          # 3. every screen in English and Slovak
           for lang in en sk; do
             while read -r id; do
               xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
-              xcrun simctl launch "$UDID" "$BUNDLE_ID" -PsstGallery "$id" -AppleLanguages "($lang)" -AppleLocale "$lang" >/dev/null
-              sleep 5
-              xcrun simctl io "$UDID" screenshot "$OUT/$lang-$id.png" >/dev/null 2>&1
-              # the app must still be running (no crash on that screen)
-              xcrun simctl spawn "$UDID" launchctl list | grep -q "UIKitApplication:$BUNDLE_ID" || { echo "::error::app not running after screen $id ($lang)"; exit 1; }
+              xcrun simctl launch "$UDID" "$BUNDLE_ID" -PsstGallery "$id" -AppleLanguages "($lang)" -AppleLocale "$lang" >/dev/null || true
+              sleep 6
+              xcrun simctl io "$UDID" screenshot "$OUT/$lang-$id.png" >/dev/null 2>&1 || true
+              if ! running; then echo "::error::app not running after screen $id ($lang)"; diag "$lang-$id"; fail=1; fi
             done < "$OUT/ids.txt"
           done
-          ls "$OUT" | head -100
+          ls "$OUT" | head -120
+          exit $fail
 
       - name: Upload gallery screenshots
         if: always() && steps.cfg.outputs.mode == 'check'
