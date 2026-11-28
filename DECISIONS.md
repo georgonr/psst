@@ -1600,3 +1600,9 @@ Rust SDK (odber stavu) a poslal notifikáciu na tom vlákne; pozorovatelia (view
 PsstOrganize). V psst lab opravené (notifikácia vždy na hlavnom vlákne). **Rovnaký kód je v ostrej psst 26.11.2**
 (miznúce správy / ochrana obrazovky, keď ich niekto zmení pri otvorenom rozhovore) — oprava pre ďalšiu verziu ostrej
 psst je ten istý jednoriadkový presun `post` na hlavné vlákno.
+
+**L2-17 — Pád psst lab pri štarte (nájdený v simulátore v CI).** `LiveLocationManager` (D97) pri štarte nastavuje
+`allowsBackgroundLocationUpdates = true`; bez režimu `location` v UIBackgroundModes (psst lab ho zámerne nemá, L1)
+iOS vyhodí výnimku a appka spadne ešte pred prvou obrazovkou. Teraz sa nastavuje len vtedy, keď Info.plist režim
+`location` obsahuje (ostrá psst ho má, správanie bez zmeny). CI psst lab preto vždy (aj pred vydaním) spustí appku
+v simulátore bez účtu a prejde galériu nových obrazoviek v SK aj EN; pád ktorejkoľvek zastaví vydanie.
