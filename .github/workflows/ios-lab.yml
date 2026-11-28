@@ -69,7 +69,7 @@ jobs:
         working-directory: ios/Components
         run: |
           fail=0
-          for p in PsstLab PsstLinks PsstRooms PsstOrganize PsstContent PsstTools; do
+          for p in PsstLab PsstLinks PsstRooms PsstOrganize PsstContent PsstTools PsstHistory PsstContacts; do
             [ -f "$p/Package.swift" ] || continue
             ( cd "$p" && swift test > "$RUNNER_TEMP/tests-$p.log" 2>&1 ) || fail=1
             r=$(grep -E "Test run with .* (passed|failed)|Executed [0-9]+ tests" "$RUNNER_TEMP/tests-$p.log" | tail -1)
@@ -82,7 +82,7 @@ jobs:
         working-directory: ios/Components
         run: |
           fail=0
-          for ps in PsstLab:PsstLabUI PsstLinks:PsstLinks PsstRooms:PsstRooms PsstOrganize:PsstOrganize PsstContent:PsstContent PsstTools:PsstTools; do
+          for ps in PsstLab:PsstLabUI PsstLinks:PsstLinks PsstRooms:PsstRooms PsstOrganize:PsstOrganize PsstContent:PsstContent PsstTools:PsstTools PsstHistory:PsstHistory PsstContacts:PsstContacts; do
             p=${ps%%:*}; scheme=${ps##*:}
             [ -f "$p/Package.swift" ] || continue
             ( cd "$p" && xcodebuild build -scheme "$scheme" -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd-pkg-$p" \

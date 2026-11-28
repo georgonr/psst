@@ -1606,3 +1606,27 @@ psst je ten istý jednoriadkový presun `post` na hlavné vlákno.
 iOS vyhodí výnimku a appka spadne ešte pred prvou obrazovkou. Teraz sa nastavuje len vtedy, keď Info.plist režim
 `location` obsahuje (ostrá psst ho má, správanie bez zmeny). CI psst lab preto vždy (aj pred vydaním) spustí appku
 v simulátore bez účtu a prejde galériu nových obrazoviek v SK aj EN; pád ktorejkoľvek zastaví vydanie.
+
+**L2-18 — Vymazať históriu bez odchodu z rozhovoru (doplnok 11).** Vstup: zoznam rozhovorov (podržanie aj potiahnutie)
+a detail rozhovoru. Rozhovor, členovia, overenie a kľúče ostávajú. **„Len u mňa"**: hranica (serverový čas najnovšej
+udalosti, len dopredu) v room account data `eu.macet.psst.history_cleared` {version, cleared_before_ts,
+cleared_before_event} — len čas a ID, žiadny obsah; SDK vlastné room account data nevie, preto klient-server API;
+ostatné zariadenia sa ju dozvedia pri otvorení rozhovoru a pri štarte (globálny index
+`eu.macet.psst.history_cleared_index`). Skryje sa časová os, náhľad v zozname („História vymazaná"), riadky vo
+vyhľadávacom indexe psst lab. **Pravdivo:** šifrovanú cache udalostí a médií Rust SDK nevie zmazať po miestnostiach
+(FFI má len vymazanie celej cache účtu), dialóg to hovorí. **„Aj u druhého"**: redakcie cez klient-server API;
+oprávnenia z aktuálnych mocenských úrovní; cudzie správy len v 1:1 a len ak úroveň dovolí, inak dialóg pravdivo
+povie úroveň a potrebnú hodnotu a zmažú sa len moje. Dávky po 20, pri 429 čakanie, úloha pokračuje po reštarte.
+Overené na serveri (qa-l2c/d): v DM vytvorenom ako v Element X môže každý zmazať aj správy druhého, server po redakcii
+obsah nevracia, značka je čitateľná z druhého prihlásenia, rozhovor ostal a nové správy prešli oboma smermi bez
+pozvánky. „Opustiť" ostáva samostatné; pri súkromných rozhovoroch a DM varuje, že návrat chce novú pozvánku.
+
+**L2-19 — Vlastné mená kontaktov (doplnok 12).** SDK nemá API na secret storage ani šifrované account data, account
+data nie sú E2EE — preto sú mená v súkromnej šifrovanej miestnosti (len používateľ, šifrovaná od vytvorenia) ako
+Megolm-šifrovaná `m.notice` s neutrálnym textom a poľom `eu.macet.psst.nicknames` {version, names: {mxid: {name, ts}},
+updated_ts}; v account data `eu.macet.psst.private_store` je len ID miestnosti. Server vidí len šifrovaný text.
+Ostatné moje zariadenia čítajú cez zálohu / zdieľanie kľúčov; zlúčenie po položkách podľa času (súbežné úpravy na
+dvoch zariadeniach sa nestratia, „Obnoviť pôvodné meno" sa šíri). Meno sa uplatní v zozname, hlavičke, časovej osi,
+členoch, hovore (CallKit), vyhľadávaní a LoRa; nikdy neodchádza von (text zmienky, názov a adresa miestnosti
+používajú pôvodné meno). Neuplatní sa vo web view Element Call. Ostatní klienti ukážu súkromnú miestnosť
+„psst lab: súkromné nastavenia" so šifrovanými oznámeniami bez mien.
