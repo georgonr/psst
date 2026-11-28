@@ -1499,3 +1499,104 @@ test nezachytí — overí ju test na iPhone.
 **L1-24 — psst lab build 2 v TestFlighte.** Jeden beh v GitHub Actions (release run 46118859898; samostatná kontrola
 vynechaná — release spúšťa tie isté testy a kompiláciu, šetrí GitHub). VALID za ~8 min, interná skupina „psst“,
 exportné šifrovanie ako v psst, externe ani na kontrolu nič.
+
+## psst lab — funkcie v štýle Telegramu (2026-11-28, dávka L2, len vetva `lab/telegram`)
+
+**L2-01 — Základ a postup.** psst lab (eu.macet.psst.lab) na stave 26.11.2 (LoRa, odkazy psst.pro) s variantom lab
+z L1 (bez push, App Group, universal links a rozšírení; bluetooth-central namiesto polohy na pozadí). Ostrá psst a jej
+vetva sa nemenili. Každá oblasť je samostatný SwiftPM balík (logika, kodeky, view modely, obrazovky, testy):
+`PsstRooms` (kanály, témy), `PsstOrganize` (priečinky, Uložené, zákaz preposielania), `PsstContent` (okrúhle videá,
+skrátenie hlasovej správy, zoznamy úloh), `PsstTools` (naplánované správy, GIFy, vyhľadávanie). Na tomto Macu nie je
+Xcode, preto sa balíky testujú `swift test` (macOS) a kód appky až v CI. Galéria nových obrazoviek s ukážkovými
+dátami (`-PsstGallery <id>`) slúži na snímky v simulátore v CI. Všetky nové udalosti sú štandardné Matrix
+(`m.room.message`, `m.video`, `m.image`, `m.reaction`, vlákna, `m.replace`) s poliami `eu.macet.psst.*` a čitateľným
+`body`; nastavenia miestnosti ako stav `eu.macet.psst.*` (len ID a príznaky, nikdy obsah správ), osobné nastavenia
+ako account data `eu.macet.psst.*`. Nové miestnosti sú vždy šifrované, médiá šifrované súbory.
+
+**L2-02 — Kanály = dve šifrované miestnosti.** V šifrovanej miestnosti vidia mocenské úrovne len vonkajší typ
+`m.room.encrypted`, takže „píšu len správcovia" by zakázalo členom aj reakcie a komentáre. Kanál: `events_default` 50
+(aj `m.room.encrypted`, `m.room.message`, `m.reaction`), stav/redakcia/kick/ban 50, `invite` 0 (verejný) alebo 50,
+hovory 100. Komentáre a reakcie sú v prepojenej šifrovanej skupine „<názov> – diskusia" (`events_default` 0, vstup
+`restricted` pre členov kanála, `history_visibility: shared`) — ako kanál + diskusná skupina v Telegrame, bez oslabenia
+E2EE. Prepojenie: stav `eu.macet.psst.channel` {version, discussion_room, via} a `eu.macet.psst.channel_discussion`
+{version, channel_room, via}. psst lab sa do diskusie pripojí sama pri otvorení kanála. Odkaz z PsstLinks
+(`https://psst.pro/r/%23alias:psst.pro`, inak `/r/!id?via=`), počet členov, stlmenie (kanál + diskusia).
+
+**L2-03 — Komentáre k príspevku.** Prvý komentujúci alebo reagujúci pošle do diskusie „kotvu": `m.text` s `body`
+„💬 Komentáre k príspevku v kanáli X: „úryvok" + odkaz psst.pro na príspevok" a `eu.macet.psst.channel_post`
+{room_id, event_id}. Komentáre sú štandardné vlákno na kotvu, reakcie štandardné `m.reaction` na kotvu. Pri súbehu
+platí najskoršia kotva (potom menšie event ID). Ostatní klienti vidia bežnú skupinu s vláknom na každý príspevok.
+
+**L2-04 — Témy = vlákna ako karty.** Stav `eu.macet.psst.topics` {enabled, closed:[ID]}; téma je koreň vlákna
+`m.text` „📌 Názov" + `eu.macet.psst.topic` {title, closed}. Premenovanie a uzavretie autorom je `m.replace`
+(„🔒 Názov"), správca uzavrie cudziu tému zápisom jej ID do stavu. Karta otvorí obrazovku vlákna Element X; v psst lab
+sú vlákna (`threadsEnabled`) zapnuté predvolene. Zapínať témy môžu len správcovia.
+
+**L2-05 — Druh miestnosti sa pamätá v zariadení.** Sliding sync neposiela vlastné typy stavu, preto sa kanál /
+diskusia / témy zistí pri otvorení miestnosti (`GET /state`, záložne lokálny stav) a pri vytvorení a uloží sa
+v zariadení (ID a príznaky); podľa toho ikona v zozname (megafón, bubliny, karty).
+
+**L2-06 — Okrúhle videosprávy.** Štandardné `m.video` (súbor aj náhľad šifrované) s `info.circle: true` (MSC4546,
+`VideoInfo.circle` v Rust SDK) a `eu.macet.psst.round_video: true`. Štvorec 384×384, H.264 1 Mb/s + AAC mono 64 kb/s
+(60 s ≈ 8 MB), MP4. Podržaním, predná kamera, max 60 s, kratšie ako 0,5 s sa zahodí. Limity ako hlasové správy (EX
+nemá dĺžkový limit; platí `m.upload.size` servera, kontroluje sa pred odoslaním). Ostatní klienti: štvorcové video.
+
+**L2-07 — Skrátenie hlasovej správy.** Pred odoslaním posun začiatku a konca na priebehu (min. 1 s); AVAudioFile strihá
+do novej kópie, dĺžka a priebeh sa počítajú z nej, potom ako doteraz Opus/Ogg. Formát udalosti sa nemení.
+
+**L2-08 — Zoznamy úloh.** `m.text` s `body` „📋 Názov / ☐ položka…", HTML zoznam a `eu.macet.psst.checklist`
+{id, title, items, allow_others_to_add}. Odškrtnutie = reakcia „✅ text položky" (opätovné ťuknutie ju odvolá),
+pridanie položky = reakcia „➕ text" (od autora vždy, od ostatných len pri povolení). Reakcie Rust SDK zoskupí aj
+s odosielateľom a časom (kto a kedy), v E2EE sú šifrované a cudziu správu upraviť nejde (m.replace len autor).
+Ostatní klienti vidia text zoznamu a čipy „✅ Mlieko". Obmedzenia: položky sa porovnávajú podľa textu (nepremenúvajú
+sa), „ostatní môžu pridávať" vynucuje len klient, položka je hotová, keď ju odškrtne ktokoľvek.
+
+**L2-09 — Naplánované a opakované správy.** Overené: Synapse 1.165 podporuje MSC4140 (`org.matrix.msc4140`), oneskorená
+udalosť sa doručí v čase (test: správa prišla druhému účtu po 15 s), dá sa zrušiť; pri šifrovanej udalosti server
+uloží len to, čo dostal (ciphertext). Rust SDK však nevie správu zašifrovať teraz a odoslať neskôr (`sendRaw` šifruje
+a hneď posiela), preto: **šifrované rozhovory = plánovanie v telefóne** (text len v súbore v telefóne s ochranou
+`.complete`, mimo záloh; odošle sa bežnou šifrovanou cestou, keď psst lab beží — časovač v popredí, background
+refresh; ak iOS appku nespustí, o 2 min príde upozornenie „Čaká naplánovaná správa — otvorte psst lab" bez textu
+správy). **Nešifrované rozhovory = server (MSC4140)**, funguje aj pri vypnutom telefóne; `max_event_delay_duration`
+zvýšené z 24 h na 366 d. Opakovanie denne/týždenne/mesačne (31. → posledný deň mesiaca; denne drží miestny čas cez
+letný čas); na serveri vždy 10 najbližších výskytov, appka dopĺňa. Režim je v UI vždy viditeľný a pravdivo vysvetlený.
+
+**L2-10 — Uložené.** Osobná šifrovaná miestnosť (jediný člen), ID v account data `eu.macet.psst.saved_messages`
+{version, room_id, created_ts}; vytvára sa až na pokyn. Súbeh dvoch zariadení: vyhráva najstarší `created_ts` (potom
+menšie ID), druhá miestnosť sa nemaže. Pripnutá nad zoznamom. „Uložiť do Uložených" v ponuke správy: text ako citát
+s riadkom pôvodu (+ `eu.macet.psst.saved_from` v šifrovanom obsahu), médiá cestou preposielania (ten istý šifrovaný
+súbor) + poznámka o pôvode.
+
+**L2-11 — Priečinky.** Karty „Všetky" + priečinky nad čipmi filtrov; pravidlá zahrnúť (priame, skupiny, kanály,
+vybrané) a vylúčiť (vybrané, prečítané, stlmené). Synchronizácia cez account data `eu.macet.psst.folders` (len názvy,
+pravidlá a ID miestností — account data nie sú E2EE), posledný zápis vyhráva, max 20. SDK nemá pozorovateľa vlastných
+account data → čítanie každých 30 s, pri návrate do popredia a po zápise.
+
+**L2-12 — Zákaz preposielania a ukladania.** Stav `eu.macet.psst.no_forward` {enabled}, meniť môžu správcovia.
+Zapnuté: psst appky skryjú preposlať, kopírovať, preložiť, stiahnuť/uložiť/zdieľať médiá, kopírovanie kódu
+a „Uložiť do Uložených". Text pravdivo hovorí, že platí len v psst appkách (iné Matrix klienty ho ignorujú) a nezabráni
+snímke obrazovky — odporúča zapnúť aj ochranu obrazovky (D96).
+
+**L2-13 — GIFy cez proxy psst.** Poskytovateľ Wikimedia Commons: bez kľúča (kľúč v `~/psst-keys` netreba), bez
+sledovania, slobodné licencie (Giphy/Tenor sledujú a vyžadujú účet). Server: `app.psst.pro/gif/search`,
+`/gif/media/…`, `/gif/thumb/…` — len s platným Matrix tokenom (overenie cez `whoami`), limit 5 požiadaviek/s na token,
+cache 30 dní, URL v odpovedi prepísané na proxy, bez cookies, refereru, IP a tokenu smerom von. Appka prijme len URL
+na proxy. Vybraný GIF sa stiahne cez proxy a odošle ako šifrovaný `m.image` (image/gif). V pickeri je licencia a autor.
+
+**L2-14 — Lokálne vyhľadávanie.** Vyhľadávanie Element X (index Rust SDK) nevie skladať diakritiku ani filtre, preto
+psst lab pridáva SQLite FTS5 index v telefóne (`Application Support`, ochrana `.complete`, mimo záloh, nikdy sa
+neodosiela): bez diakritiky, predpony slov, filtre rozhovor / odosielateľ / fotky / súbory / odkazy. Plní sa
+z dešifrovaných položiek časovej osi, voliteľne aj zo zálohy staršej histórie pri nabíjaní; úpravy prepíšu, redakcie
+odstránia; rozhovory s miznúcimi správami sa neindexujú. Pravdivý text: hľadať sa dá len v tom, čo telefón stiahol
+a dešifroval.
+
+**L2-15 — Zmeny na serveri.** GIF proxy (nginx) a MSC4140 366 d (reštart kontajnera Synapse). Pred zmenou zálohy
+`{synapse,mas,config}-pre-l2-20261128T1450Z`, po zmene overené prihlásenie, registrácia s hCaptcha, správy, hovory,
+healthcheck. Naplánované správy a GIF proxy overené s dočasnými účtami qa-l2a/b (na konci deaktivované).
+
+**L2-16 — Notifikácia nastavení miestnosti len na hlavnom vlákne.** `PsstRoomSettingsStore.apply` sa volá aj z vlákna
+Rust SDK (odber stavu) a poslal notifikáciu na tom vlákne; pozorovatelia (view modely na hlavnom aktore) majú Combine
+`.filter` pred `.receive(on:)` — v režime Swift 6 to spadne na kontrole izolácie (zreprodukované v testoch balíka
+PsstOrganize). V psst lab opravené (notifikácia vždy na hlavnom vlákne). **Rovnaký kód je v ostrej psst 26.11.2**
+(miznúce správy / ochrana obrazovky, keď ich niekto zmení pri otvorenom rozhovore) — oprava pre ďalšiu verziu ostrej
+psst je ten istý jednoriadkový presun `post` na hlavné vlákno.
