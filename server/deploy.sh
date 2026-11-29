@@ -580,6 +580,12 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 CRON
   chmod 644 /etc/cron.d/psst
   log "cron: denné zálohy a healthcheck (/etc/cron.d/psst)"
+  # záloha mimo servera (D116): len ak majiteľ uložil prístupy k B2 do /etc/psst-backup (nikdy v gite)
+  if [ -s /etc/psst-backup/b2.env ] && [ -s /etc/psst-backup/restic.pass ] && command -v restic >/dev/null; then
+    scripts/offsite-setup.sh >/dev/null && log "záloha na Backblaze B2: systemd timer psst-offsite-backup (03:30)"
+  else
+    warn "záloha mimo servera (B2) nie je nastavená — docs/OBNOVA.md, scripts/offsite-setup.sh"
+  fi
 fi
 
 # pomalšie služby (prvý štart MAS robí migrácie DB)
