@@ -1588,8 +1588,7 @@ WEB-APK).** Nahrádza voliteľné nahrávanie z D111.
   gate, `web-desktop.yml` berie verziu z `VERSION` toho istého commitu a pred nahratím doinštaluje msitools a 7z).
   Overené: na buildoch 26.11.2 (APK, AAB b59, DMG b40, web b41, IPA b10) kontrola správne zlyhá.
 
-## D123 — GIF proxy pre desktop: CORS len pre vector://vector (R-2612)
-
+**D123 — GIF proxy pre desktop: CORS len pre vector://vector.**
 - Desktop (Electron) volá `/gif/search`, `/gif/media/…` a `/gif/thumb/…` z pôvodu `vector://vector`, prehliadač
   preto posiela predbežnú požiadavku OPTIONS bez tokenu. nginx na ňu odpovie 204 s
   `Access-Control-Allow-Origin: vector://vector`, `Allow-Headers: Authorization`, `Allow-Methods: GET, OPTIONS`;
