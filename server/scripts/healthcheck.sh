@@ -28,7 +28,9 @@ RES=""; for d in "$MATRIX_DOMAIN" "$APP_DOMAIN" "$CALL_DOMAIN" "$AUTH_DOMAIN" ${
 get() { curl -sS $K $RES --max-time 10 "$@"; }
 check() { # check <popis> <url> <grep-vzor>
   local body; body="$(get "$2" 2>&1)" || { bad "$1 ($2: $body)"; return; }
-  if printf '%s' "$body" | grep -q -- "$3"; then ok "$1"; else bad "$1 ($2 neobsahuje '$3')"; fi
+  # bez grep -q: pri pipefail by grep po prvej zhode zavrel rúru, printf dostal SIGPIPE a kontrola by falošne zlyhala
+  # (od 21. 11. občas „/privacy neobsahuje psst@psst.pro“, D116)
+  if printf '%s' "$body" | grep -- "$3" >/dev/null; then ok "$1"; else bad "$1 ($2 neobsahuje '$3')"; fi
 }
 check ".well-known/matrix/client + rtc_foci"       "https://$MATRIX_DOMAIN/.well-known/matrix/client" "livekit_service_url"
 check "Synapse client API"                          "https://$MATRIX_DOMAIN/_matrix/client/versions" '"versions"'
@@ -76,12 +78,12 @@ if [ "${COMPOSE_PROFILES:-}" = sygnal ]; then
   code="$(get -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "https://$MATRIX_DOMAIN/_matrix/push/v1/notify")"
   [ "$code" = 400 ] && ok "Sygnal odpovedá na chat…/_matrix/push/v1/notify" || bad "Sygnal ($code)"
   if [ -s secrets/fcm/service-account.json ]; then
-    compose logs --no-log-prefix sygnal 2>/dev/null | grep -qiE "Unable to load|InvalidConfig|PushkinSetupException|service_account_file" \
+    compose logs --no-log-prefix sygnal 2>/dev/null | grep -iE "Unable to load|InvalidConfig|PushkinSetupException|service_account_file" >/dev/null \
       && bad "Sygnal hlási chybu konfigurácie (compose logs sygnal)" || ok "Sygnal FCM v1 nakonfigurovaný"
   fi
   # Web push (D76): verejný VAPID kľúč pre web + Sygnal webpush bez chyby nastavenia
   check "Web push: /psst-push.json (VAPID)" "https://$APP_DOMAIN/psst-push.json" '"vapid_public_key"'
-  compose logs --no-log-prefix sygnal 2>/dev/null | grep -qiE "vapid|PushkinSetupException" \
+  compose logs --no-log-prefix sygnal 2>/dev/null | grep -iE "vapid|PushkinSetupException" >/dev/null \
     && bad "Sygnal webpush: chyba konfigurácie (compose logs sygnal)" || ok "Sygnal webpush nakonfigurovaný"
 fi
 
