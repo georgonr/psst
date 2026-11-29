@@ -1508,3 +1508,37 @@ WEB-APK).** Nahrádza voliteľné nahrávanie z D111.
   `77f60a2b…`, armv7 `cb0b8530…`, x86_64 `a0d38036…` (na stránke prvýkrát), AAB `d9a23ca1…`. `release/latest.json`
   android = b59.
 - Odkazy na App Store a Google Play ani „Powered by GEOTON“ sa nemenili.
+
+**D120 — macOS b40 na stránke; pravidlo D119 aj pre desktop; testovací kanál Androidu bez variantu lab
+(2026-11-29, dávka WEB-MAC).**
+- **macOS 26.11.2 b40 zverejnený ako aktuálna verzia pre Mac** (`psst-macos-20261128-b40.dmg`, SHA-256
+  `cc69d2d3…`); b38 je v `downloads/archive/`.
+  - **Overenie pred zverejnením:** `codesign --verify --strict` (DMG) a `--deep --strict` (app) OK; `spctl` DMG
+    (primary-signature) aj app (exec) „accepted, Notarized Developer ID“ (Developer ID Application: GexPay, SE,
+    MHV67VMY8T); `xcrun stapler validate` OK pre DMG aj app; `webapp.asar` neprázdny.
+  - **Stránka:** označila build ako podpísaný (D69), návod na nepodpísanú appku zmizol.
+  - **Naživo:** DMG stiahnutý zo stránky má rovnaký SHA-256 ako `release/latest.json`. S príznakom karantény
+    (ako pri stiahnutí z prehliadača) ho Gatekeeper prijal a `syspolicy_check distribution` hlási „ready for
+    distribution“.
+- **Pravidlo pre desktop:** stránka nikdy nesmie ponúkať starší hotový a overený build macOS ani Windows než najnovší.
+  - `scripts/desktop/build-mac-local.sh` vyžaduje `PSST_NOTE` a na konci vždy spustí `publish.py` a
+    `scripts/release/publish-desktop-page.sh`.
+  - Ten pred nahratím overí podpis, notarizáciu, staple a `webapp.asar`. Neoverený build nenahrá
+    (`RELEASE-INCOMPLETE-macos-b<N>.txt`, exit 1), overený nahrá, skontroluje SHA-256 cez HTTPS, označí ako podpísaný
+    a spustí `check-download-page.py --desktop`.
+  - Windows sa stavia len v CI, ktoré build nahrá po každom behu na `main` (job *Publish to app.psst.pro/download*).
+    Denná kontrola v CI porovnáva `release/latest.json` vrátane macOS a Windows.
+- **Testovací kanál Androidu (mení D119):** variant `eu.macet.psst.lab` sa nerobí.
+  - Testovacie APK má rovnaký identifikátor ako psst (`eu.macet.psst`), od ostrého buildu ho odlišuje značka `-test`
+    vo versionName (napr. `26.11.3-test-b60+…`).
+  - Súbory `psst-test-android-<dátum>-b<N>-<abi>.apk`, `dist/test-android/`, `release/latest-test.json`.
+  - `sign-release.sh` a `upload-download.sh` kontrolujú: identifikátor vždy `eu.macet.psst`; build so značkou `-test`
+    len do testovacieho kanála (nikdy do stabilného ani do Play), build bez značky len do stabilného.
+  - Pri testovacej verzii je na stránke upozornenie: „Nainštaluje sa len na telefón bez psst z Google Play;
+    odinštalovanie psst zmaže rozhovory a kľúče v telefóne.“ (EN: „It installs only on a phone without psst from
+    Google Play; uninstalling psst deletes the conversations and keys on the phone.“). Kým build neexistuje, platí
+    „Zatiaľ žiadna testovacia verzia“.
+  - **Technická poznámka:** ak Play podpisuje naším kľúčom (PEPK, `play-listing/FACTS.md`, odtlačok `3A:64…`), Android
+    by testovací build s vyšším versionCode nainštaloval ako aktualizáciu cez psst z Play. Ak Play podpisuje vlastným
+    kľúčom Google, inštalácia zlyhá a psst treba odinštalovať (stratia sa dáta). Upozornenie platí pre oba prípady.
+  - **Pred prvým testovacím buildom:** build Androidu musí vedieť vložiť značku `-test` do versionName (dnes ju nevloží).

@@ -12,18 +12,18 @@
   ]
  },
  "macos": {
-  "build": 38,
-  "date": "20261121",
-  "note": "26.11.1: miznúce správy (základ), ochrana obrazovky, poloha, bez zvyškov Element (D94–D97)",
+  "build": 40,
+  "date": "20261128",
+  "note": "26.11.2: psst.pro odkazy (D111), slovenské preklady, © 2026 GT — lokálny build, podpísaný a notarizovaný (D110); b39 mal prázdny webapp.asar a bol zmazaný",
   "dir": "desktop",
   "files": [
    {
-    "name": "psst-macos-20261121-b38.dmg",
-    "sha256": "da0c0ad7452dbe3d8b9dee970ca2b209789f010ee19121ebf97b24beb2db18bc"
+    "name": "psst-macos-20261128-b40.dmg",
+    "sha256": "cc69d2d395c67e31d9dd435926360756c5f0ba57ebd184ff411fdf975dcfe0ca"
    },
    {
-    "name": "psst-macos-20261121-b38.zip",
-    "sha256": "5553867cd329e5f947866695ff47a5cd8d1267f78eb6dc7d0926010a0060ef62"
+    "name": "psst-macos-20261128-b40.zip",
+    "sha256": "ff135898846287d938f5ddd28c3228438940de0c410d97515632720b1fbeb55c"
    }
   ]
  },
