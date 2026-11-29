@@ -3,9 +3,10 @@
 
   check-download-page.py [--android] [manifest.json [test-manifest.json]]
   --android: only the Android files of both channels (used by publish-android-page.sh after an Android release)
+  --desktop: only macOS and Windows (used by publish-desktop-page.sh, D120)
 
 manifest: dist/latest.json (local, default when it exists) or release/latest.json (tracked in git, used in CI);
-test manifest: release/latest-test.json (psst lab, D119) — or the "lab-android" entry of dist/latest.json.
+test manifest: release/latest-test.json (test builds of psst, D119/D120) — or the "test-android" entry of dist/latest.json.
 Rule (D119): the APK on the page must never be behind the build that is in Google Play or sent to Google Play
 review (every such build is published by sign-release.sh → release/latest.json). For each file: the page must show
 the same build with the same SHA-256, or a newer build.
@@ -52,17 +53,23 @@ def compare(local, page, mapping, label):
 
 def main():
     only_android = "--android" in sys.argv
+    only_desktop = "--desktop" in sys.argv
     if only_android:
         sys.argv.remove("--android")
         for k in ("windows", "macos"):
             STABLE.pop(k)
+    if only_desktop:
+        sys.argv.remove("--desktop")
+        for k in [k for k in STABLE if k.startswith("android")]:
+            STABLE.pop(k)
+        TEST.clear()
     dist = ROOT / "dist/latest.json"
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else (dist if dist.exists() else ROOT / "release/latest.json")
     local = json.loads(src.read_text())
     if len(sys.argv) > 2:
         test = json.loads(Path(sys.argv[2]).read_text())
-    elif "lab-android" in local:
-        test = {"android": local["lab-android"]}
+    elif "test-android" in local:
+        test = {"android": local["test-android"]}
     else:
         p = ROOT / "release/latest-test.json"
         test = json.loads(p.read_text()) if p.exists() else {}

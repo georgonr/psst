@@ -5,9 +5,14 @@
 #
 #   scripts/desktop/build-mac-local.sh <psst-web dir> <build number> <YYYYMMDD>
 # Output: dist/desktop/psst-macos-<date>-b<N>.{dmg,zip} (+ verification log in dist/desktop/verify-b<N>.txt)
+# D120: a finished build is ALWAYS published — publish.py (dist/latest.json, release/latest.json) and
+# scripts/release/publish-desktop-page.sh (verifies signature + notarization + staple, uploads to
+# https://app.psst.pro/download, SHA-256 over HTTPS); failure → dist/desktop/RELEASE-INCOMPLETE-macos-b<N>.txt, exit 1.
+# PSST_NOTE="what changed" is required.
 set -euo pipefail
 WEB="$(cd "$1" && pwd)"; N="$2"; D="$3"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+[ -n "${PSST_NOTE:-}" ] || { echo "set PSST_NOTE=\"what changed\" (D120: the build is published on the download page)" >&2; exit 1; }
 KEYS="${PSST_KEYS_DIR:-$HOME/psst-keys}"
 TEAM=MHV67VMY8T; KEY_ID=U4SWSW9CRM
 ISSUER="$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import re; print(re.search(r"ASC_ISSUER_ID\", \"([^\"]+)", open(sys.argv[1] + "/asc.py").read()).group(1))' "$ROOT/scripts/ios")"
@@ -73,3 +78,7 @@ cp "$DMG" "$OUT/psst-macos-$D-b$N.dmg"
 cp "$(ls dist/psst-*-mac.zip dist/psst-*.zip 2>/dev/null | head -1)" "$OUT/psst-macos-$D-b$N.zip"
 ( cd "$OUT" && shasum -a 256 "psst-macos-$D-b$N.dmg" "psst-macos-$D-b$N.zip" )
 echo "DONE: $OUT/psst-macos-$D-b$N.dmg"
+# D120: the page must never offer an older finished + verified build than this one
+python3 "$ROOT/scripts/release/publish.py" macos "$N" "$D" --dir desktop --note "$PSST_NOTE" \
+  "$OUT/psst-macos-$D-b$N.dmg" "$OUT/psst-macos-$D-b$N.zip"
+"$ROOT/scripts/release/publish-desktop-page.sh" macos "$OUT/psst-macos-$D-b$N.dmg" "$PSST_NOTE"
