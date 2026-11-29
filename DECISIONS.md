@@ -1657,7 +1657,9 @@ qa-2612-a/b/c (funkcie 1–12 a hovor, oboma smermi). Nájdené a opravené:
   `onFinished` volajúceho. Výsledok sa teraz číta z `finished`.
 - **Android:** po orezaní hlasovej správy sa odoslal pôvodný súbor. `TextComposer` si pamätá obsluhu tlačidla Odoslať
   z prvého náhľadu, preto prezentér teraz číta nahrávku z vždy aktuálneho stavu.
-- **Android:** okrúhle video nenahralo nič na prednej kamere bez režimu SD (emulátor). Pridaná náhradná kvalita.
+- **Android:** okrúhle video nenahralo nič: predná kamera bez režimu SD alebo zariadenie bez prednej kamery
+  (emulátor). Pridaná náhradná kvalita a zadná kamera, chyba kamery sa ukáže. Overené na emulátore (nahraté, odoslané).
 - **Android:** zákaz preposielania zmenený na inom zariadení sa prejavil až po otvorení nastavení miestnosti.
   Ponuka správy sa teraz otvorí s uloženou hodnotou a po odpovedi servera (do 2 s) sa prestaví.
-- Ku každej oprave je regresný test, ktorý bez opravy zlyhá.
+- Ku každej oprave webu a hlasovej správy a zákazu preposielania je regresný test, ktorý bez opravy zlyhá. Opakovaný
+  živý test: všetky opravy prešli.
