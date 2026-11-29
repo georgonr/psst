@@ -1475,3 +1475,36 @@ Google Play (`https://play.google.com/store/apps/details?id=eu.macet.psst`) a v 
 - **Overené naživo:** 34/34 (desktop, Pixel 7, iPhone 14; SK/EN; poradie a ciele odkazov, načítanie odznakov,
   pozvánka, intent), stiahnuté APK b58 má SHA-256 `f656f6b4…` rovnaký ako `release/latest.json`, obchody vracajú
   200, healthcheck OK. Záloha pred zmenou: `server/backups/web-pre-webgp-20261129T1359Z.tgz`.
+
+**D119 — APK na stránke na stiahnutie nikdy nezaostáva za Google Play; testovací kanál psst lab (2026-11-29, dávka
+WEB-APK).** Nahrádza voliteľné nahrávanie z D111.
+- **Pravidlo:** APK na https://app.psst.pro/download nesmie zaostávať za verziou v Google Play ani za verziou
+  poslanou do Google Play na kontrolu.
+  - **Vydanie:** `scripts/android/sign-release.sh` vyžaduje `PSST_RELEASE_CHANNEL`:
+    - `stable` (Play) → povinne `scripts/release/publish-android-page.sh`: nahrá APK arm64, armv7, x86_64 a AAB, každý
+      stiahne cez HTTPS a porovná SHA-256, potom `check-download-page.py --android`;
+    - `test` (psst lab) → testovací kanál;
+    - `none` → len lokálne, nikdy nezverejnené, vyžaduje výstupný adresár.
+  - **Pri zlyhaní:** `RELEASE-INCOMPLETE-b<N>.txt` a koniec s chybou. Do Play Console sa nahráva len AAB z vydania,
+    ktoré skončilo „RELEASE COMPLETE“.
+  - **Poistka:** CI *Download page check* (denne a pri zmene manifestov) porovná `release/latest.json` a
+    `release/latest-test.json` so stránkou pre všetky súbory a oba kanály. Do D119 nekontrolovala x86_64 ani
+    testovací kanál.
+- **Identifikátor appky rozhoduje o kanáli:** `eu.macet.psst` len do stabilného, `eu.macet.psst.lab` len do
+  testovacieho. Kontrolujú to `sign-release.sh` aj `upload-download.sh` (aapt2), takže testovací build nikdy neprepíše
+  psst v telefóne.
+- **Testovacia verzia (Android):**
+  - samostatná sekcia na stránke s upozornením (SK a EN): psst lab je samostatná appka „psst lab“ s inou ikonou,
+    inštaluje sa vedľa psst a nikdy ju neprepíše, prihlasuje sa zvlášť;
+  - súbory `psst-lab-android-<dátum>-b<N>-{arm64,armv7,x86_64}.apk`, kanál `latest-test.json` na serveri a
+    `release/latest-test.json` v gite (publish.py: platforma `lab-android`, adresár `dist/lab-android/`);
+  - kým build neexistuje, stránka ukazuje „Zatiaľ žiadna testovacia verzia“. Build sa teraz nevyrábal.
+  - **Pred prvým testovacím buildom treba v Androide dorobiť:**
+    - variant `eu.macet.psst.lab` s názvom „psst lab“ a inou ikonou;
+    - v `check-manifest.py` povoliť štítok „psst lab“ (dnes vyžaduje doslovne „psst“).
+- **Archív:** server predošlé súbory už nemaže, presúva ich do `downloads/archive/` (nie sú na stránke; ponechajú sa 2
+  staršie buildy na súbor). b58 (arm64, armv7, AAB) je tam.
+- **Zverejnené 29. 11. 2026 cez `publish-android-page.sh`:** 26.11.2 b59 ako „Aktuálna verzia“ — arm64
+  `77f60a2b…`, armv7 `cb0b8530…`, x86_64 `a0d38036…` (na stránke prvýkrát), AAB `d9a23ca1…`. `release/latest.json`
+  android = b59.
+- Odkazy na App Store a Google Play ani „Powered by GEOTON“ sa nemenili.

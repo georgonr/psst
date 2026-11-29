@@ -8,7 +8,7 @@ skupina „psst“), na kontrolu ho pošle majiteľ. Metadáta v App Store Conne
 | Platforma | Build | Kde | Kontroly |
 |---|---|---|---|
 | iOS | **26.11.2 (9)** | TestFlight, skupina psst, VALID, `usesNonExemptEncryption=false`; IPA `dist/ios/psst-ios-20261128-b9.ipa` (`1ec015f0…`) | entitlements: applinks psst.pro + app.psst.pro, aps production, App Group; NSE + Share; `PsstLab_PsstMesh.bundle` en/sk; brána matrix.to na IPA OK |
-| Android | **26.11.2-b59** (versionCode 21000059x) | len `dist/android/`: APK arm64 (`77f60a2b…`), armv7 (`cb0b8530…`), x86_64, AAB (`d9a23ca1…`), `mapping-b59.txt.gz` | podpis 3A:64…:38:99, check-manifest OK, vyhľadávanie (D84) 8/8, brána matrix.to OK |
+| Android | **26.11.2-b59** (versionCode 21000059x) | **od 29. 11. 2026 na app.psst.pro/download ako aktuálna verzia (D119)**; `dist/android/`: APK arm64 (`77f60a2b…`), armv7 (`cb0b8530…`), x86_64, AAB (`d9a23ca1…`), `mapping-b59.txt.gz` | podpis 3A:64…:38:99, check-manifest OK, vyhľadávanie (D84) 8/8, brána matrix.to OK |
 | Web | **1.12.35-b40** | nasadené na app.psst.pro | `permalink_prefix https://psst.pro`, brána balíka OK, živý test (nižšie) |
 | macOS | **b40** | `dist/desktop/psst-macos-20261128-b40.{dmg,zip}` (`cc69d2d3…`) | Developer ID, notarizované, staple, Gatekeeper „accepted“; spustené s oddeleným profilom → prihlasovacia obrazovka SK, web b40 |
 | Windows | b38 (bez zmeny) | stránka na stiahnutie | — |
