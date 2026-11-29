@@ -1587,3 +1587,12 @@ WEB-APK).** Nahrádza voliteľné nahrávanie z D111.
   `publish.py`, `sign-release.sh`, `upload-download.sh` (pred každým nahratím na stránku) a v CI (`ios-release.yml`
   gate, `web-desktop.yml` berie verziu z `VERSION` toho istého commitu a pred nahratím doinštaluje msitools a 7z).
   Overené: na buildoch 26.11.2 (APK, AAB b59, DMG b40, web b41, IPA b10) kontrola správne zlyhá.
+
+## D123 — GIF proxy pre desktop: CORS len pre vector://vector (R-2612)
+
+- Desktop (Electron) volá `/gif/search`, `/gif/media/…` a `/gif/thumb/…` z pôvodu `vector://vector`, prehliadač
+  preto posiela predbežnú požiadavku OPTIONS bez tokenu. nginx na ňu odpovie 204 s
+  `Access-Control-Allow-Origin: vector://vector`, `Allow-Headers: Authorization`, `Allow-Methods: GET, OPTIONS`;
+  odpovede GET nesú ten istý ACAO. Iný pôvod (app.psst.pro je same-origin) nedostane nič.
+- Token sa ďalej overuje cez whoami pri každom GET (bez tokenu 401), iné metódy 403 (`limit_except GET OPTIONS`).
+- Šablóna `server/templates/nginx/psst.conf`; nasadené so zálohou `config-pre-d123-20261129T1625Z.tgz`, overené.
