@@ -43,7 +43,7 @@ Kontrola: `dig +short chat.psst.pro` (a ďalšie) musí vrátiť `<IP>` — depl
 | 7881 | TCP | hovory — ICE/TCP |
 | 7882 | UDP | hovory — médiá |
 
-Odchádzajúce: všetko povolené (Let's Encrypt, sťahovanie image, APNs). Na serveri samotnom nastaví
+Odchádzajúce: všetko povolené (Let's Encrypt, sťahovanie image, APNs, FCM, hCaptcha, záloha na Backblaze B2 — D116). Na serveri samotnom nastaví
 rovnaké pravidlá UFW `deploy.sh`.
 
 ## 4. Čo dodáte vy
