@@ -323,6 +323,7 @@ select{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;
 .tiles{display:flex;gap:12px;flex-wrap:wrap}.tile{flex:1 1 160px;border:1px solid var(--bd);border-radius:10px;padding:12px}
 .tile .num{font:700 28px/1.1 system-ui,sans-serif}.tile .lbl{font-weight:600}
 .err{border-left:4px solid var(--red)}
+table.kv th{width:190px;text-transform:none;font-size:13px}
 @media (max-width:640px){.tbl table,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}.tbl tr:first-child{display:none}
 .tbl tr{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin-bottom:10px}
 .tbl td{border:0;padding:3px 0;display:flex;gap:10px}.tbl td::before{content:attr(data-l);color:var(--mut);font-size:12px;min-width:92px}
@@ -569,6 +570,7 @@ async def index(req: Request):
         out.append(stats_section(await stats()))
     except Exception as e:  # noqa: BLE001
         audit(s["user"], client_ip(req), "stats_failed", error=str(e)[:300])
+    out.append(backup_section())
     flash = s.pop("pw_flash", None)   # nové heslo: zobrazí sa len raz, nikde sa neukladá
     if flash:
         out.append(f'<section class="ok" id="pwreset"><h2>Nové heslo pre {esc(flash["name"])}</h2>'
@@ -591,6 +593,58 @@ async def index(req: Request):
         out.append('<section id="reserved"><h2>Rezervované mená</h2><p class="mut">Zoznam sa nepodarilo načítať.</p></section>')
     out.append("""<script>function cp(id,b){navigator.clipboard.writeText(document.getElementById(id).innerText).then(()=>{const t=b.innerText;b.innerText='Skopírované';setTimeout(()=>b.innerText=t,1500)})}</script>""")
     return HTMLResponse(page("Správa", "".join(out), s["user"], s["csrf"]))
+
+
+# ------------------------------------------------------------------ záloha mimo servera (D116)
+BACKUP_STATUS = os.path.join(DATA, "offsite-backup.json")   # zapisuje server/scripts/offsite-backup.sh (root)
+BACKUP_MAX_AGE = 26 * 3600                                   # denná záloha 03:30–03:45 + rezerva
+
+
+def human_bytes(n) -> str:
+    n = float(n or 0)
+    for unit in ("B", "kB", "MB", "GB", "TB"):
+        if n < 1000 or unit == "TB":
+            return (f"{n:.0f} {unit}" if unit in ("B", "kB") else f"{n:.1f} {unit}").replace(".", ",")
+        n /= 1000
+
+
+def backup_section() -> str:
+    try:
+        st = json.load(open(BACKUP_STATUS))
+    except FileNotFoundError:
+        return ('<section id="backup" class="err"><h2>Záloha mimo servera</h2>'
+                '<p>Zatiaľ neprebehla žiadna záloha na Backblaze B2.</p></section>')
+    except Exception:  # noqa: BLE001
+        return '<section id="backup" class="err"><h2>Záloha mimo servera</h2><p>Stav zálohy sa nedá prečítať.</p></section>'
+    at = parse_ts(st.get("finished_at"))
+    age = (dt.datetime.now(dt.timezone.utc) - at).total_seconds() if at else None
+    ok = bool(st.get("ok")) and age is not None and age < BACKUP_MAX_AGE
+    if ok:
+        badge = '<span class="badge free">OK</span>'
+    elif st.get("ok"):
+        badge = '<span class="badge revoked">chyba: posledná záloha je staršia ako 26 hodín</span>'
+    else:
+        badge = f'<span class="badge revoked">chyba</span> <span class="mut">{esc(st.get("error") or "")}</span>'
+    rows = [("Stav", badge), ("Posledný beh", f'{fmt(at)} <span class="mut">({int(st.get("duration_s") or 0)} s)</span>')]
+    last = st if st.get("ok") else (st.get("last_ok") or {})
+    if last.get("snapshot"):
+        if not st.get("ok"):
+            rows.append(("Posledná úspešná", fmt(parse_ts(last.get("finished_at")))))
+        rows.append(("Veľkosť zálohy", f'{human_bytes(last.get("total_bytes"))} '
+                     f'<span class="mut">(nové v tejto zálohe {human_bytes(last.get("added_bytes"))}, snapshot {esc(last["snapshot"])})</span>'))
+    if st.get("repo_bytes") is not None:
+        n = int(st.get("snapshots") or 0)
+        word = "záloha" if n == 1 else "zálohy" if 2 <= n <= 4 else "záloh"
+        rows.append(("Úložisko B2", f'{human_bytes(st["repo_bytes"])} po kompresii, {n} {word}'))
+    chk = st.get("check") or {}
+    if chk:
+        rows.append(("Kontrola úložiska", f'{"OK" if chk.get("ok") else "chyba"} · {fmt(parse_ts(chk.get("at")))}'))
+    body = "".join(f'<tr><th>{k}</th><td>{v}</td></tr>' for k, v in rows)
+    return (f'<section id="backup"{"" if ok else " class=err"}><h2>Záloha mimo servera</h2>'
+            f'<div class="tbl"><table class="kv">{body}</table></div>'
+            '<p class="mut">Denne o 03:30 (+ do 15 min) šifrovaná záloha (restic) na Backblaze B2: databázy Synapse a MAS, '
+            'médiá, podpisové kľúče, konfigurácie, administrácia. Uchováva sa 10 denných a 4 týždenné, kontrola úložiska '
+            'raz týždenne. Obnova: docs/OBNOVA.md.</p></section>')
 
 
 # ------------------------------------------------------------------ rezervované mená (D114)

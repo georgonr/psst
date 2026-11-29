@@ -169,6 +169,43 @@ class Reserved(unittest.TestCase):
         self.assertNotIn("<b>x</b>", h)
 
 
+class Backup(unittest.TestCase):
+    def write(self, rec):
+        import json, tempfile
+        f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+        json.dump(rec, f); f.close()
+        app.BACKUP_STATUS = f.name
+
+    def test_ok(self):
+        now = dt.datetime.now(dt.timezone.utc).isoformat()
+        self.write({"finished_at": now, "ok": True, "duration_s": 33, "snapshot": "383f1aaf", "total_bytes": 1210507493,
+                    "added_bytes": 873823168, "repo_bytes": 873714840, "snapshots": 1,
+                    "check": {"at": now, "ok": True}})
+        h = app.backup_section()
+        self.assertIn('badge free">OK', h)
+        self.assertIn("1,2 GB", h)
+        self.assertIn("873,7 MB po kompresii, 1 záloha", h)
+        self.assertNotIn('class=err', h)
+
+    def test_stale_is_error(self):
+        old = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=30)).isoformat()
+        self.write({"finished_at": old, "ok": True, "snapshot": "x", "total_bytes": 1})
+        self.assertIn("staršia ako 26 hodín", app.backup_section())
+
+    def test_failed_shows_error_and_last_ok(self):
+        now = dt.datetime.now(dt.timezone.utc).isoformat()
+        self.write({"finished_at": now, "ok": False, "error": "krok „restic backup“ zlyhal (kód 1)",
+                    "last_ok": {"finished_at": now, "snapshot": "abc", "total_bytes": 5}})
+        h = app.backup_section()
+        self.assertIn("restic backup", h)
+        self.assertIn("Posledná úspešná", h)
+        self.assertIn("class=err", h)
+
+    def test_missing(self):
+        app.BACKUP_STATUS = "/nonexistent/x.json"
+        self.assertIn("Zatiaľ neprebehla", app.backup_section())
+
+
 def _mem():
     import sqlite3
     c = sqlite3.connect(":memory:")
