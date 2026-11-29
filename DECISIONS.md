@@ -1405,3 +1405,42 @@ deaktivovaný ani zástupný účet (ten by meno v Synapse spálil natrvalo).
 - **Texty obchodov na budúcu verziu upravené:** `appstore-listing/FORMS.md` a `README.md` — pole Copyright
   `2026 GEOTON` od 26.11.3 (vo verzii 26.11.2 ostáva `2026 GT`, App Store Connect sa nemenil), `play-listing/{sk,en-US}/
   full-description.txt` — posledný riadok „© 2026 GEOTON“ (do Play Console sa nič neposlalo).
+
+## Zálohy mimo servera (2026-11-29, dávka BKP-1)
+
+**D116 — Denná šifrovaná záloha na Backblaze B2 (restic).** Lokálna záloha `backup.sh` (03:17, disk servera) ostáva;
+pribudla kópia mimo servera, bez ktorej by strata servera znamenala stratu všetkého.
+- **Nástroj:** restic 0.18.1 z oficiálneho archívu Ubuntu 26.04 (apt overuje podpisy, nainštalovaný len tento balík,
+  bez upgrade). Repozitár `s3:s3.eu-central-003.backblazeb2.com/psst-zalohy-macet/ubuntu-tt` (súkromné úložisko,
+  kľúč B2 obmedzený naň). Šifrovanie a kompresia robí restic na serveri, Backblaze vidí len šifrované bloky.
+- **Tajomstvá:** `/etc/psst-backup/b2.env` a `/etc/psst-backup/restic.pass` (root, 600, priečinok 700) — mimo gitu,
+  compose aj samotnej zálohy. Heslo repozitára (64 znakov) má majiteľ v `~/psst-keys/restic-psst.txt`. **Bez neho sa
+  záloha nedá obnoviť.**
+- **Obsah** (`server/scripts/offsite-backup.sh`): pg_dump Synapse a MAS za chodu (+ roly bez hesiel), konzistentná kópia
+  `notes.sqlite` administrácie, celý `/opt/psst/server` (`.env`, `secrets/` vrátane podpisových kľúčov MAS a
+  APNs/FCM, media store a podpisový kľúč Synapse, `data/config` — nginx vhosty, Synapse, MAS, LiveKit, coturn —,
+  `data/admin`, certifikáty, web `app/`, `downloads/`, `www/`, patchnutá MAS), `/opt/psst/archive-macet-final`,
+  `/etc/cron.d/psst` a jednotky timera. Rezervované mená sú v DB MAS (`policy_data`) aj v `notes.sqlite`. Bez
+  `data/postgres` (živé súbory DB → namiesto nich dumpy), `backups/` (lokálne zálohy), logov a cache; obrazy Dockeru
+  sa nezálohujú (stiahnu/zostavia sa). Volumes Dockeru majú len pracovné dáta certbota a prázdnu DB coturn (TURN
+  používa zdieľané tajomstvo zo `secrets`) — vynechané. Iné psst dáta na serveri nie sú.
+- **Plán:** systemd `psst-offsite-backup.timer` denne 03:30 + `RandomizedDelaySec=15min`, `Persistent=true` (dobehne
+  po výpadku), potom `restic forget --prune --keep-daily 10 --keep-weekly 4`, v nedeľu `restic check`. Nice 10,
+  zámok proti súbežnému behu. `deploy.sh` timer nainštaluje sám, ak prístupy existujú (`scripts/offsite-setup.sh`).
+- **Stav v /admin** (len správca, gg): čas posledného behu, OK/chyba (aj ak je posledná záloha staršia ako 26 h),
+  veľkosť, nové dáta, veľkosť úložiska, počet záloh, posledná kontrola; pri chybe aj posledná úspešná. Skript píše
+  `data/admin/offsite-backup.json` (UID 10001), `--check` údaje zálohy nemení. Chybová vetva overená zlým heslom
+  repozitára (stav do dočasného súboru).
+- **Prvá záloha 29. 11. 2026:** 2547 súborov, 1,21 GB → 874 MB v B2 (komprimované, šifrované), 33 s; druhá o 5 min
+  pridala 2 MB (deduplikácia).
+- **Skúška obnovy** (`server/scripts/offsite-restore-test.sh`, ostrú DB nemení): restore celého snapshotu do
+  `/var/tmp`, dočasný PostgreSQL 18.7 bez siete, `pg_restore` oboch dumpov → zhoda s ostrým serverom: Synapse 157
+  používateľov (22 aktívnych), 30 miestností, 587 udalostí; MAS 157 účtov (22 aktívnych), 4 rezervované mená; podpisový
+  kľúč Synapse, kľúče MAS a `.env` bajtovo rovnaké; 102 súborov médií. Dočasný kontajner aj priečinok zmazané.
+- **Návod na obnovu celého psst na nový server:** `docs/OBNOVA.md`.
+
+**D117 — healthcheck bez falošných chýb.** `scripts/healthcheck.sh` od 21. 11. občas hlásil „/privacy (/terms,
+/delete-account, /download) neobsahuje …“, hoci stránky boli v poriadku: `printf | grep -q` pri `pipefail` — grep
+po prvej zhode zavrie rúru, printf dostane SIGPIPE a celá podmienka zlyhá (rovnaká chyba ako v CI psst lab, L2).
+Teraz `grep … >/dev/null` (dočíta vstup). Rovnako pri kontrole logov Sygnalu, kde by tá istá chyba naopak skryla
+skutočnú chybu konfigurácie. Po oprave 9 behov za sebou bez chyby.
