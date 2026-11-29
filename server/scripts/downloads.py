@@ -211,14 +211,14 @@ ANDROID_MORE = (("android-armv7", "APK for older 32-bit phones (armv7) · <span 
                 ("android-aab", "App Bundle (AAB, the file for Google Play)"))
 TEST_MORE = (("test-android-armv7", "APK armv7"), ("test-android-x86_64", "APK x86_64"))
 
-TEST_WARN = """<div class="warn" lang="sk"><b>Nainštaluje sa len na telefón bez psst z Google Play; odinštalovanie psst zmaže
-rozhovory a kľúče v telefóne.</b> Testovacia verzia je pre ľudí, ktorí skúšajú novinky pred vydaním. Je to tá istá
-aplikácia psst (rovnaký identifikátor), len skorší build – môže obsahovať chyby. Na bežné používanie inštalujte psst
+TEST_WARN = """<div class="warn" lang="sk"><b>Nainštaluje sa ako aktualizácia cez psst. Späť na staršiu ostrú verziu sa dá
+len odinštalovaním (zmaže rozhovory v telefóne).</b> Testovacia verzia je pre ľudí, ktorí skúšajú novinky pred vydaním –
+je to tá istá aplikácia psst, len skorší build, a môže obsahovať chyby. Na bežné používanie inštalujte psst
 z Google Play.</div>
-<div class="warn" lang="en"><b>It installs only on a phone without psst from Google Play; uninstalling psst deletes
-the conversations and keys on the phone.</b> The test version is for people who try new features before release. It
-is the same psst app (same app id), just an earlier build – it may contain bugs. For everyday use, install psst from
-Google Play.</div>"""
+<div class="warn" lang="en"><b>It installs as an update over psst. Going back to an older release version is only
+possible by uninstalling (this deletes the conversations on the phone).</b> The test version is for people who try new
+features before release – it is the same psst app, just an earlier build, and it may contain bugs. For everyday use,
+install psst from Google Play.</div>"""
 
 
 def android_card(e, state):

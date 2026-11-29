@@ -1542,3 +1542,33 @@ WEB-APK).** Nahrádza voliteľné nahrávanie z D111.
     by testovací build s vyšším versionCode nainštaloval ako aktualizáciu cez psst z Play. Ak Play podpisuje vlastným
     kľúčom Google, inštalácia zlyhá a psst treba odinštalovať (stratia sa dáta). Upozornenie platí pre oba prípady.
   - **Pred prvým testovacím buildom:** build Androidu musí vedieť vložiť značku `-test` do versionName (dnes ju nevloží).
+
+## psst 26.12 — funkcie z psst lab na všetkých platformách (dávka R-2612, od 2026-11-29)
+
+**D121 — Opravy pred 26.12 (časť B).**
+- **Povinné hardvérové funkcie na Androide (Google Play):**
+  - Problém: `aapt2 dump badging` b59 ukázal oproti b54 dve nové povinné funkcie, ktoré si Play odvodí z oprávnení —
+    `android.hardware.bluetooth` (z `BLUETOOTH`/`BLUETOOTH_ADMIN` ≤ API 30, LoRa D100) a `android.hardware.location`
+    (z oprávnení na polohu, D97). `bluetooth_le`, kamera a mikrofón už boli `required="false"`. Play by psst neponúkol
+    zariadeniam bez Bluetooth alebo bez polohy.
+  - Oprava (psst-android `r2612/fixes`): `uses-feature` `bluetooth`, `location`, `location.gps` a `location.network`
+    sú `required="false"`.
+  - Poistka: `scripts/android/check-manifest.py` odmietne APK, ktoré podľa badging vyžaduje inú funkciu než
+    `faketouch` (ako b54). Na b54 prejde, na b59 zlyhá presne na týchto dvoch funkciách.
+- **Testovacie buildy:** `Versions.kt` pridá pri `PSST_TEST=1` do versionName značku `-test`
+  (`26.12.0-test-b<N>+dátum`); CI `android.yml` má vstup `test`. Číslo buildu (beh CI) len rastie, takže versionCode
+  testovacieho buildu je vyšší než každého staršieho ostrého. Smerovanie do kanála zabezpečujú `sign-release.sh` a
+  `upload-download.sh` podľa značky (D120).
+- **Kľúč v Google Play:**
+  - Podľa majiteľa Play podpisuje naším kľúčom `3A:64:28:CF…:38:99`.
+  - Overené: `assetlinks.json` na psst.pro obsahuje len tento odtlačok, Google Digital Asset Links API pre
+    `eu.macet.psst` s ním vracia `linked: true` a AAB b59 je ním podpísaný.
+  - Samotný kľúč Play App Signing som nevidel (Play Console).
+  - Preto sa testovacie APK nainštaluje ako aktualizácia cez psst z Play. Upozornenie pri testovacej verzii je teraz:
+    „Nainštaluje sa ako aktualizácia cez psst. Späť na staršiu ostrú verziu sa dá len odinštalovaním (zmaže
+    rozhovory v telefóne).“ (EN obdobne). Nasadené 29. 11. 2026, záloha `downloads-pre-r2612-20261129T1516Z.tgz`.
+- **Copyright „© 2026 GEOTON“ od 26.12:**
+  - Android `psst_about_copyright`; desktop `electron-builder.ts` (psst-web `88fed97`); iOS
+    `LegalInformationScreen` vo vetve 26.12.
+  - Texty `appstore-listing/` a `play-listing/` už pripravené (D115), uvedené „od 26.12“.
+- **Verzia:** Android 26.12.0 (`versionMonth` 12, `versionReleaseNumber` 0).

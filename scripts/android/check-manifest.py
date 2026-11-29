@@ -76,12 +76,27 @@ def check_apk(path: str) -> list[str]:
                          check=True, capture_output=True, text=True).stdout
     problems = [f"{why} ({name})" for name, why in FORBIDDEN.items() if f'"{name}"' in out]
     problems += check_bluetooth_apk(out)
+    problems += check_required_features(path)
     # application label: the first android:label after "E: application"
     app = out.split("E: application", 1)[1] if "E: application" in out else ""
     m = re.search(r"android:label\([^)]*\)=(\"[^\"]*\"|@0x[0-9a-f]+)", app.split("E: ", 1)[0])
     if not m or m.group(1) != f'"{LABEL}"':
         problems.append(f"application label is {m.group(1) if m else 'missing'}, expected literal \"{LABEL}\"")
     return problems
+
+
+# R-2612: hardware features Google Play may require (it filters devices by them). Only what b54 (accepted in Play)
+# required — everything else (bluetooth, bluetooth_le, location, camera, microphone…) must be android:required="false".
+# Implied features count too: BLUETOOTH/BLUETOOTH_ADMIN imply android.hardware.bluetooth, location permissions imply
+# android.hardware.location — `aapt2 dump badging` lists the effective ones as "uses-feature: name=…".
+ALLOWED_REQUIRED_FEATURES = {"android.hardware.faketouch"}
+
+
+def check_required_features(path: str) -> list[str]:
+    out = subprocess.run([aapt2(), "dump", "badging", path], check=True, capture_output=True, text=True).stdout
+    required = set(re.findall(r"^\s*uses-feature: name='([^']+)'", out, re.M))
+    return [f"hardware feature {f} is REQUIRED (Google Play hides psst on devices without it) — declare "
+            f"<uses-feature android:name=\"{f}\" android:required=\"false\"/>" for f in sorted(required - ALLOWED_REQUIRED_FEATURES)]
 
 
 def uses_permissions(xmltree: str) -> list[dict]:
@@ -178,6 +193,7 @@ def main() -> int:
         else:
             print(f"OK   {os.path.basename(path)}: no SMS / notification listener / accessibility / Play-restricted "
                   f"permissions (D87); Bluetooth only SCAN (neverForLocation) / CONNECT / legacy ≤ 30 (D100)"
+                  + ("; no required hardware feature beyond b54 (R-2612)" if path.endswith(".apk") else "")
                   + (f"; label \"{LABEL}\"" if path.endswith(".apk") else ""))
         if listing and path.endswith(".apk"):
             for perm in permissions(path):

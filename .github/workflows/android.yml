@@ -12,6 +12,10 @@ on:
         description: Branch / tag / sha of georgonr/psst-android to build
         default: psst
         required: false
+      test:
+        description: Test build for the "Testovacia verzia" channel (versionName "-test", D120) — never for Google Play
+        type: boolean
+        default: false
   push:
     branches: [ main ]
     paths:
@@ -28,6 +32,8 @@ concurrency:
 env:
   FORK_REPO: georgonr/psst-android
   FORK_REF: ${{ inputs.fork_ref || 'psst' }}
+  # D120 / R-2612: Versions.kt adds "-test" to versionName when PSST_TEST=1
+  PSST_TEST: ${{ inputs.test && '1' || '0' }}
   # Same values as upstream element-x-android CI (release.yml)
   GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8 -XX:+HeapDumpOnOutOfMemoryError -XX:+UseG1GC -Dkotlin.daemon.jvm.options=-Xmx4g
   CI_GRADLE_ARG_PROPERTIES: --stacktrace --no-daemon -Dsonar.gradle.skipCompile=true --no-configuration-cache
