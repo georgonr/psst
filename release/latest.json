@@ -13,34 +13,36 @@
   ]
  },
  "macos": {
-  "build": 40,
-  "date": "20261128",
-  "note": "26.11.2: psst.pro odkazy (D111), slovenské preklady, © 2026 GT — lokálny build, podpísaný a notarizovaný (D110); b39 mal prázdny webapp.asar a bol zmazaný",
+  "version": "26.12.0",
+  "build": 43,
+  "date": "20261129",
+  "note": "26.12: funkcie L2 (kanály, témy, okrúhle videá, zoznamy úloh, naplánované správy, Uložené, priečinky, zákaz preposielania, GIF-y, vyhľadávanie, vymazanie histórie, vlastné mená)",
   "dir": "desktop",
   "files": [
    {
-    "name": "psst-macos-20261128-b40.dmg",
-    "sha256": "cc69d2d395c67e31d9dd435926360756c5f0ba57ebd184ff411fdf975dcfe0ca"
+    "name": "psst-macos-20261129-b43.dmg",
+    "sha256": "ec8eb0fb488e14bec6155dcf239f38cbaa4b07b6eb578dfd90efc5282c924ed7"
    },
    {
-    "name": "psst-macos-20261128-b40.zip",
-    "sha256": "ff135898846287d938f5ddd28c3228438940de0c410d97515632720b1fbeb55c"
+    "name": "psst-macos-20261129-b43.zip",
+    "sha256": "07c9858338282d5250372a05f6244bcaed32d3f1fb33cba79a1cd74ae395247e"
    }
   ]
  },
  "windows": {
-  "build": 38,
-  "date": "20261121",
-  "note": "26.11.1: miznúce správy (základ), ochrana obrazovky, poloha, bez zvyškov Element (D94–D97)",
+  "version": "26.12.0",
+  "build": 41,
+  "date": "20261129",
+  "note": "26.12: funkcie L2 (kanály, témy, okrúhle videá, zoznamy úloh, naplánované správy, Uložené, priečinky, zákaz preposielania, GIF-y, vyhľadávanie, vymazanie histórie, vlastné mená); CI beh 46301282174",
   "dir": "desktop",
   "files": [
    {
-    "name": "psst-windows-20261121-b38-setup.exe",
-    "sha256": "d9b464b33ff20fe9ba5455655ff8fb54358ef48a88f0538a364aa3c11faf780d"
+    "name": "psst-windows-20261129-b41.msi",
+    "sha256": "5dafb0e6d2db38fb13fdab8303e305c2c7a733595ae9746f218f036d895eeff3"
    },
    {
-    "name": "psst-windows-20261121-b38.msi",
-    "sha256": "89447829f3861b0a8973f5c41749db3e8069fbf3a686857d1f866e76a0dd8ef7"
+    "name": "psst-windows-20261129-b41-setup.exe",
+    "sha256": "fab9f1502a8900f4c22a3f9a2abc4c7673723b7a0765b4510a20452753707f39"
    }
   ]
  },
@@ -69,14 +71,15 @@
   ]
  },
  "ios": {
-  "build": 10,
-  "date": "20261128",
-  "note": "26.11.2 (10): oprava pádu pri zmene miznúcich správ / ochrany obrazovky (L2-16)",
+  "version": "26.12.0",
+  "build": 11,
+  "date": "20261129",
+  "note": "psst 26.12: kanály, témy, okrúhle videá, zoznamy úloh, naplánované správy, Uložené, priečinky, zákaz preposielania, GIF-y, vyhľadávanie, vymazanie histórie, vlastné mená",
   "dir": "ios",
   "files": [
    {
-    "name": "psst-ios-20261128-b10.ipa",
-    "sha256": "b310e80c80395f4dc2d613012e9fedcc72f34868ec3d6ad014f3fc3500ed4f57"
+    "name": "psst-ios-20261129-b11.ipa",
+    "sha256": "4614fc0032c79ff3e346440ad4b1d3fe17ae851e96989e162930f359c0a09fcd"
    }
   ]
  }

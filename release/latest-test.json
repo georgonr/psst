@@ -1,1 +1,23 @@
-{}
+{
+ "android": {
+  "version": "26.12.0",
+  "build": 60,
+  "date": "20261129",
+  "note": "psst 26.12 test: kanály, témy, okrúhle videá, zoznamy úloh, naplánované správy, Uložené, priečinky, zákaz preposielania, GIF-y, vyhľadávanie, vymazanie histórie, vlastné mená",
+  "dir": "test-android",
+  "files": [
+   {
+    "name": "psst-test-android-20261129-b60-arm64.apk",
+    "sha256": "182499aeffd197ab6311681f7b19784b8280393858faa32d7704a22cf1af85b8"
+   },
+   {
+    "name": "psst-test-android-20261129-b60-armv7.apk",
+    "sha256": "25b795e7eef157c980efe54f89ed8d24cf7b9e6e77ca8bc66a1418a4212d762c"
+   },
+   {
+    "name": "psst-test-android-20261129-b60-x86_64.apk",
+    "sha256": "9027adb81c30fdc8e398c0b3072fca6f07ba2aecc85d54eedefde5f047d9f0b3"
+   }
+  ]
+ }
+}
