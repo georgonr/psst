@@ -1,13 +1,14 @@
 {
  "web": {
-  "build": 41,
+  "version": "26.12.0",
+  "build": 43,
   "date": "20261129",
-  "note": "26.11.2: © 2026 GEOTON v pätičke prihlásenia a v O aplikácii (D115), lokálny build",
+  "note": "26.12: funkcie L2 (kanály, témy, okrúhle videá, zoznamy úloh, naplánované správy, Uložené, priečinky, zákaz preposielania, GIF-y, vyhľadávanie, vymazanie histórie, vlastné mená), lokálny build",
   "dir": "web",
   "files": [
    {
-    "name": "psst-web-20261129-b41.tar.gz",
-    "sha256": "ab6dbe39d44117f1f34f8bdcd06d14f645625f89ba731dadfe44a1f734b23a0e"
+    "name": "psst-web-20261129-b43.tar.gz",
+    "sha256": "65807f8dc10e77c47dc48d64f87dcad52f742b0b4c2fef30bfc6a4a3cd999802"
    }
   ]
  },
