@@ -1595,3 +1595,69 @@ WEB-APK).** Nahrádza voliteľné nahrávanie z D111.
   odpovede GET nesú ten istý ACAO. Iný pôvod (app.psst.pro je same-origin) nedostane nič.
 - Token sa ďalej overuje cez whoami pri každom GET (bez tokenu 401), iné metódy 403 (`limit_except GET OPTIONS`).
 - Šablóna `server/templates/nginx/psst.conf`; nasadené so zálohou `config-pre-d123-20261129T1625Z.tgz`, overené.
+
+**D124 — psst 26.12: funkcie L2 z psst lab v ostrej psst (iOS).** Vetva psst-ios `r/26.12` z `psst` obsahuje celé L2
+z `lab/telegram` (balíky PsstRooms, PsstContent, PsstTools, PsstOrganize, PsstHistory, PsstContacts, napojenie v appke,
+oprava LiveLocationManager L2-17) bez variantu lab.
+- Ostáva bundle eu.macet.psst, názov psst, ikona, push, NSE, Share extension, App Group, universal links a poloha na
+  pozadí. Oprava L2-16 (notifikácia vždy na hlavnom vlákne) je zachovaná.
+- Súkromná miestnosť vlastných mien sa v ostrej psst volá „psst: súkromné nastavenia“. Rozpoznáva sa a skrýva podľa ID
+  z account data `eu.macet.psst.private_store`, nie podľa názvu, takže psst lab a psst zdieľajú dáta jedného účtu.
+- Vlákna (`threadsEnabled`) sú predvolene zapnuté aj v ostrej psst (témy, komentáre kanálov).
+- Testy: `swift test` 6 balíkov L2, 305 testov; CI ios.yml (build + simulátor) prešlo.
+
+**D125 — Testovacie vektory L2 (v1).** `vectors/psst-l2-vectors-v1.json` generujú priamo kodeky iOS (typ udalosti,
+state key / typ account data, presný obsah, výsledok parsovania chybných vstupov). Android a web sa testujú proti nim.
+Udalosti médií tvorí Rust SDK, preto sú len ilustračné. Okrúhle video sa rozpozná podľa `info.circle`,
+`org.matrix.msc4546.circle` aj `eu.macet.psst.round_video`.
+
+**D126 — psst 26.12 na Androide.** Moduly `libraries/psstl2a` + `features/psstl2a` (1, 2, 4, 6, 7, 8) a
+`libraries/psstl2b` + `features/psstl2b` (3, 5, 9–12). Kodeky sú čisté JVM preklady balíkov iOS, overené ich príkladovými
+JSON a vektormi D125. Ostatné obrazovky upstreamu len pridávajú riadok alebo sekciu.
+- **Kanály a témy:** stavy `eu.macet.psst.channel` / `channel_discussion` / `topics`, komentáre a témy sú vlákna Element.
+  Karta „Všetky“ medzi témami chýba (web ju má).
+- **Zoznamy úloh:** odškrtnutie = reakcia „✅ text“, pridanie „➕ text“. Pri odškrtnutí sa ukáže localpart, nie meno.
+- **Uložené, priečinky, zákaz preposielania:** account data a stav v rovnakom formáte ako iOS. Ponuka správy si stav
+  zákazu preposielania overí na serveri (D128).
+- **Okrúhle video:** CameraX predná kamera (SD, inak najbližšia kvalita), Media3 Transformer 384×384 H.264 1 Mb/s +
+  AAC. Prijaté sa kreslia v kruhu a prehrajú sa v prehliadači médií, nie priamo v bubline.
+- **Hlasová správa:** strih Ogg/Opus po paketoch (20 ms) bez prekódovania.
+- **Naplánované správy:** šifrované rozhovory = šifrovaný súbor v telefóne, odoslanie časovačom v popredí a cez
+  WorkManager v termíne; ak sa neodošle, príde upozornenie bez textu. Nešifrované = MSC4140, 10 výskytov dopredu.
+- **Lokálne vyhľadávanie:** index SQLCipher (náhodný kľúč v Keystore, mimo záloh), predpony slov bez diakritiky.
+  Rozhovory s miznúcimi správami sa neindexujú. Správa prijatá mimo otvoreného rozhovoru sa zaindexuje až po jeho
+  otvorení.
+- **Vymazanie histórie:** rovnaká značka ako iOS. Značka z iného zariadenia sa číta pri otvorení rozhovoru a pri štarte.
+  Stránkovanie dozadu sa na hranici zastaví.
+- **Vlastné mená:** tá istá súkromná miestnosť ako iOS (D124). Mená sa neuplatnia v zmienkach, citátoch ani upozorneniach.
+- Priame volania klient–server (room account data, `/messages`, redakcie, MSC4140, GIF proxy) idú s tokenom relácie len
+  na domovský server a na `app.psst.pro/gif`.
+
+**D127 — psst 26.12 na webe a desktope.** Formát udalostí, stavov a account data je bajtovo zhodný s iOS (testy
+s príkladmi zo Swift testov a vektormi D125).
+- **Kanály:** špecifikácie ako `PsstChannelSpecs` (E2EE, `events_default` 50, diskusia s `restricted` vstupom). Pri
+  otvorení kanála sa web pripojí do diskusie. „Komentovať“ vytvorí kotvu (najskoršia vyhráva) a otvorí jej vlákno.
+- **Témy:** karty nad časovou osou, téma = vlákno s koreňom „📌 Názov“. Témy sa berú z načítaných vlákien.
+- **Zoznamy úloh, Uložené, priečinky, zákaz preposielania:** ako iOS. Zákaz skryje Preposlať, Zdieľať, Kopírovať,
+  Uložiť a sťahovanie médií. Text pravdivo hovorí, že iné Matrix aplikácie ho ignorujú a snímke obrazovky nezabráni.
+- **Okrúhle video:** nahráva sa z webkamery len tam, kde prehliadač vie MP4/H.264. Inde sa len zobrazuje a dialóg to
+  povie. Hlasová správa sa dá orezať (Ogg/Opus po 20 ms).
+- **Naplánované správy:** nešifrované cez MSC4140. Šifrované čakajú v úložisku prehliadača a odídu, len kým je psst
+  otvorená; web ani desktop neposielajú na pozadí a UI to hovorí.
+- **GIF-y:** cez `/gif/*` s Matrix tokenom, zobrazené cez `blob:`; desktop potrebuje CORS (D123).
+- **Vyhľadávanie:** len v pamäti (nič dešifrované sa neukladá), pokrýva to, čo okno od otvorenia načítalo.
+- **Vymazanie histórie:** hranica sa číta z room account data, platí aj z iného zariadenia; desktop maže aj zo Seshatu.
+- **Vlastné mená:** len v pamäti, pri štarte sa načítajú zo súkromnej miestnosti (D124).
+
+**D128 — Test medzi platformami 26.12 a opravy.** Živý test web ↔ Android na ostrom serveri s dočasnými účtami
+qa-2612-a/b/c (funkcie 1–12 a hovor, oboma smermi). Nájdené a opravené:
+- **web:** „Nový kanál“ padal a zoznam úloh sa neodoslal, lebo dialóg z `Modal.createDialog` nemá MatrixClientContext.
+  Klient sa teraz berie z `MatrixClientPeg`.
+- **web:** „Zrušiť naplánovanú správu“ a „Upraviť meno → Uložiť“ nerobili nič, lebo `Modal.createDialog` nahradí
+  `onFinished` volajúceho. Výsledok sa teraz číta z `finished`.
+- **Android:** po orezaní hlasovej správy sa odoslal pôvodný súbor. `TextComposer` si pamätá obsluhu tlačidla Odoslať
+  z prvého náhľadu, preto prezentér teraz číta nahrávku z vždy aktuálneho stavu.
+- **Android:** okrúhle video nenahralo nič na prednej kamere bez režimu SD (emulátor). Pridaná náhradná kvalita.
+- **Android:** zákaz preposielania zmenený na inom zariadení sa prejavil až po otvorení nastavení miestnosti.
+  Ponuka správy sa teraz otvorí s uloženou hodnotou a po odpovedi servera (do 2 s) sa prestaví.
+- Ku každej oprave je regresný test, ktorý bez opravy zlyhá.
