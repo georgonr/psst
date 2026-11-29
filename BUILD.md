@@ -40,23 +40,36 @@ gh auth refresh -h github.com -s workflow       # jednorazovo — bez toho GitHu
 
 ## Stránka na stiahnutie — https://app.psst.pro/download (D59)
 
-Verejná stránka s aktuálnym Android APK (arm64), Windows MSI a macOS DMG — číslo buildu, dátum, veľkosť, SHA-256,
-návod na inštaláciu. Na serveri sú vždy len aktuálne súbory (`/opt/psst/server/downloads/`), staršie len v
-`dist/archive/`. **Stránka sa aktualizuje automaticky, ručne sa na ňu nič nenahráva:**
+Verejná stránka: odkazy na App Store a Google Play, aktuálna verzia Androidu (APK arm64, armv7, x86_64 a AAB),
+Windows MSI a macOS DMG — číslo buildu, dátum, veľkosť, SHA-256, návod na inštaláciu — a sekcia **Testovacia verzia
+(Android)** = psst lab (D119). Na serveri sú aktuálne súbory v `/opt/psst/server/downloads/files/`, predošlé dva
+buildy v `downloads/archive/` (nie sú na stránke), staršie v `dist/archive/`. Kanály: stabilný `latest.json`,
+testovací `latest-test.json` (v gite `release/latest.json` a `release/latest-test.json`).
+
+> **Pravidlo (D119): APK na stránke nikdy nesmie zaostávať za verziou v Google Play ani za verziou poslanou do
+> Google Play na kontrolu.** Preto každé vydanie Androidu pre Play (`PSST_RELEASE_CHANNEL=stable`) alebo na test
+> (`test`) build hneď nahrá na stránku a overí SHA-256 (`scripts/release/publish-android-page.sh`). Ak to zlyhá,
+> vznikne `dist/<…>/RELEASE-INCOMPLETE-b<N>.txt`, skript skončí chybou a **build sa do Google Play neposiela**,
+> kým krok neprejde. AAB do Play Console sa nahráva len z vydania, ktoré skončilo `RELEASE COMPLETE`.
+
+**Stránka sa aktualizuje automaticky, ručne sa na ňu nič nenahráva:**
 
 | Build | Kto nahrá | Ako |
 |---|---|---|
-| Android | `scripts/android/sign-release.sh` (lokálne, po podpise, **len s `PSST_UPLOAD_DOWNLOAD_PAGE=1`**, D111) | `scripts/release/upload-download.sh android …-arm64.apk` |
+| Android (Play aj test) | `scripts/android/sign-release.sh` s `PSST_RELEASE_CHANNEL=stable|test` (povinné, D119) | `scripts/release/publish-android-page.sh` → `upload-download.sh` pre každý súbor |
 | Windows + macOS | CI `web-desktop.yml`, job *Publish to app.psst.pro/download* | `scripts/release/upload-download.sh windows|macos …` |
 
 `upload-download.sh` nahrá súbor cez SSH ako `psst-dl` (kľúč smie len `server/scripts/downloads.py`: overí SHA-256
-prijatého súboru, odmietne starší build, prepíše stránku a `latest.json`, zmaže predošlý súbor platformy) a potom
+prijatého súboru, odmietne starší build, prepíše stránku a `latest.json` / `latest-test.json`, predošlý súbor presunie
+do `archive/`; pri APK lokálne overí identifikátor appky — `eu.macet.psst` len do stabilného, `eu.macet.psst.lab`
+len do testovacieho kanála) a potom
 súbor **stiahne cez HTTPS a porovná SHA-256** s lokálnym buildom — pri nezhode skončí chybou (a s ním aj build).
 Kľúč: `~/psst-keys/psst-dl-upload` (lokálne), GitHub secret `PSST_DL_UPLOAD_KEY` + `PSST_DL_KNOWN_HOSTS` (CI).
 
 **Kontrola, že stránka nie je pozadu:** `scripts/release/check-download-page.py` porovná `dist/latest.json`
 (= `dist/LATEST.md`) so stránkou, v CI workflow *Download page check* (denne, po každom Web + Desktop behu a po
-zmene `release/latest.json`) porovná `release/latest.json` z gitu. Zlyhá, ak má stránka starší build alebo iný SHA-256.
+zmene `release/latest.json`) porovná `release/latest.json` a `release/latest-test.json` z gitu. Zlyhá, ak má stránka
+starší build alebo iný SHA-256 (D119: aj pri armv7, x86_64, AAB a testovacom kanáli).
 
 ## 2–3. Web + Desktop
 
@@ -83,9 +96,14 @@ alebo prázdnym webom; tak vznikol nepoužiteľný b39) a overí, že appka nesi
 
 ```sh
 gh workflow run android.yml -R georgonr/psst
-PSST_NOTE="čo sa zmenilo" scripts/android/sign-release.sh --run <run-id>   # stiahne, podpíše kľúčom z ~/psst-keys
-# na app.psst.pro/download ide build len s PSST_UPLOAD_DOWNLOAD_PAGE=1 (inak ostane len v dist/)
+# Play / kontrola v Play (psst, eu.macet.psst) — POVINNE nahrá na app.psst.pro/download a overí (D119):
+PSST_RELEASE_CHANNEL=stable PSST_NOTE="čo sa zmenilo" scripts/android/sign-release.sh --run <run-id>
 # výstup: dist/android/psst-android-<RRRRMMDD>-b<N>-{arm64,armv7,x86_64}.apk, …-b<N>.aab, SHA256SUMS; staré → dist/archive/android/
+# musí skončiť "RELEASE COMPLETE"; inak dist/android/RELEASE-INCOMPLETE-b<N>.txt → do Play NEPOSIELAŤ, zopakovať:
+scripts/release/publish-android-page.sh stable dist/android <N> <RRRRMMDD> "čo sa zmenilo"
+# test (psst lab, eu.macet.psst.lab, názov „psst lab“, iná ikona — inštaluje sa vedľa psst): kanál Testovacia verzia
+PSST_RELEASE_CHANNEL=test PSST_NOTE="čo skúšať" scripts/android/sign-release.sh --run <run-id>   # → dist/lab-android/
+# lokálny pokus, nikdy nezverejnený: PSST_RELEASE_CHANNEL=none scripts/android/sign-release.sh <adresár> <výstup>
 scripts/android/check-manifest.py dist/android/*.apk dist/android/*.aab   # Play Protect (D83), beží aj v CI a pred podpisom
 scripts/android/search-gate.sh <x86_64.apk>   # vyhľadávanie v správach (D84), beží v sign-release.sh pred podpisom
 ```
@@ -202,7 +220,7 @@ NX_SKIP_NX_CACHE=true CSC_IDENTITY_AUTO_DISCOVERY=false VARIANT_PATH=psst/build.
 cd forks/android && echo "sdk.dir=$ANDROID_HOME" > local.properties
 ./gradlew --no-daemon :app:assembleGplayRelease      # ≈14 min s cache, prvýkrát ≈26 min
 ./gradlew --no-daemon :app:bundleGplayRelease        # ≈12 min
-scripts/android/sign-release.sh <adresár s *-unsigned.apk / *.aab> dist/android
+PSST_RELEASE_CHANNEL=none scripts/android/sign-release.sh <adresár s *-unsigned.apk / *.aab> <výstupný adresár>
 
 # Server lokálne (test režim: self-signed certifikát, compose.test.yml, voľnejšie limity)
 cd server && ./deploy.sh --local-test

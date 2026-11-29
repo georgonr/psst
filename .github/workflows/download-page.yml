@@ -1,10 +1,10 @@
-# PSST: the public download page must never be behind the latest published build (D59).
+# PSST: the public download page must never be behind the latest published build (D59), in both channels (D119).
 # Compares https://app.psst.pro/download/latest.json with release/latest.json (written by scripts/release/publish.py).
 name: Download page check
 on:
     push:
         branches: [main]
-        paths: [release/latest.json, scripts/release/check-download-page.py, .github/workflows/download-page.yml]
+        paths: [release/latest.json, release/latest-test.json, scripts/release/check-download-page.py, .github/workflows/download-page.yml]
     schedule:
         - cron: "17 6 * * *"
     workflow_dispatch:
@@ -21,4 +21,4 @@ jobs:
               with:
                   persist-credentials: false
             - name: Page is not behind release/latest.json
-              run: python3 scripts/release/check-download-page.py release/latest.json
+              run: python3 scripts/release/check-download-page.py release/latest.json release/latest-test.json

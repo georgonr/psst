@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""PSST: fail if https://app.psst.pro/download is behind the latest published build (D59).
+"""PSST: fail if https://app.psst.pro/download is behind the latest published build (D59, D119).
 
-  check-download-page.py [manifest.json]
+  check-download-page.py [--android] [manifest.json [test-manifest.json]]
+  --android: only the Android files of both channels (used by publish-android-page.sh after an Android release)
 
-manifest: dist/latest.json (local, default when it exists) or release/latest.json (tracked in git, used in CI).
-For android, windows and macos: the page must show the same build with the same SHA-256, or a newer build.
+manifest: dist/latest.json (local, default when it exists) or release/latest.json (tracked in git, used in CI);
+test manifest: release/latest-test.json (psst lab, D119) — or the "lab-android" entry of dist/latest.json.
+Rule (D119): the APK on the page must never be behind the build that is in Google Play or sent to Google Play
+review (every such build is published by sign-release.sh → release/latest.json). For each file: the page must show
+the same build with the same SHA-256, or a newer build.
 """
 import json
 import subprocess
@@ -12,49 +16,66 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PAGE = "https://app.psst.pro/download/latest.json"
-# dist/latest.json has several files per platform; the page carries one of them
-PAGE_FILE = {"android": "-arm64.apk", "windows": ".msi", "macos": ".dmg"}
-# D87: the page also carries the armv7 APK and the AAB of the Android build (keys of the page's latest.json)
-EXTRA = {"android-armv7": ("android", "-armv7.apk"), "android-aab": ("android", ".aab")}
+BASE = "https://app.psst.pro/download/"
+# page key → (manifest platform, file suffix)
+STABLE = {"android": ("android", "-arm64.apk"), "android-armv7": ("android", "-armv7.apk"),
+          "android-x86_64": ("android", "-x86_64.apk"), "android-aab": ("android", ".aab"),
+          "windows": ("windows", ".msi"), "macos": ("macos", ".dmg")}
+TEST = {"test-android": ("android", "-arm64.apk"), "test-android-armv7": ("android", "-armv7.apk"),
+        "test-android-x86_64": ("android", "-x86_64.apk")}
+
+
+def fetch(name):
+    return json.loads(subprocess.run(["curl", "-fsSL", "--max-time", "30", BASE + name], check=True,
+                                     capture_output=True).stdout)
+
+
+def compare(local, page, mapping, label):
+    bad = 0
+    for key, (plat, suffix) in mapping.items():
+        e = local.get(plat)
+        f = next((x for x in e["files"] if x["name"].endswith(suffix)), None) if e else None
+        if not f:
+            continue
+        p = page.get(key)
+        if not p or p["build"] < e["build"]:
+            print(f"BEHIND  [{label}] {key}: page {('b' + str(p['build'])) if p else 'nothing'}, latest b{e['build']} ({f['name']})")
+            bad += 1
+        elif p["build"] == e["build"] and p["sha256"] != f["sha256"]:
+            print(f"MISMATCH [{label}] {key} b{e['build']}: page {p['sha256'][:16]}… local {f['sha256'][:16]}…")
+            bad += 1
+        else:
+            print(f"OK      [{label}] {key}: page b{p['build']} ({p['file']})"
+                  + ("" if p["build"] == e["build"] else f" — newer than b{e['build']}"))
+    return bad
 
 
 def main():
-    src = Path(sys.argv[1]) if len(sys.argv) > 1 else (ROOT / "dist/latest.json" if (ROOT / "dist/latest.json").exists() else ROOT / "release/latest.json")
+    only_android = "--android" in sys.argv
+    if only_android:
+        sys.argv.remove("--android")
+        for k in ("windows", "macos"):
+            STABLE.pop(k)
+    dist = ROOT / "dist/latest.json"
+    src = Path(sys.argv[1]) if len(sys.argv) > 1 else (dist if dist.exists() else ROOT / "release/latest.json")
     local = json.loads(src.read_text())
-    page = json.loads(subprocess.run(["curl", "-fsSL", "--max-time", "30", PAGE], check=True, capture_output=True).stdout)
-    bad = 0
-    for plat, suffix in PAGE_FILE.items():
-        e = local.get(plat)
-        if not e:
-            continue
-        f = next((x for x in e["files"] if x["name"].endswith(suffix)), None)
-        p = page.get(plat)
-        if not f:
-            continue
-        if not p:
-            print(f"BEHIND  {plat}: page has nothing, latest is b{e['build']} ({f['name']})")
-            bad += 1
-        elif p["build"] < e["build"]:
-            print(f"BEHIND  {plat}: page b{p['build']}, latest b{e['build']} ({f['name']})")
-            bad += 1
-        elif p["build"] == e["build"] and p["sha256"] != f["sha256"]:
-            print(f"MISMATCH {plat} b{e['build']}: page {p['sha256'][:16]}… local {f['sha256'][:16]}…")
-            bad += 1
-        else:
-            print(f"OK      {plat}: page b{p['build']} ({p['file']})" + ("" if p["build"] == e["build"] else f" — newer than {src.name} b{e['build']}"))
-    for key, (plat, suffix) in EXTRA.items():
-        e = local.get(plat)
-        f = next((x for x in e["files"] if x["name"].endswith(suffix)), None) if e else None
-        p = page.get(key)
-        if not f:
-            continue
-        if not p or p["build"] < e["build"] or (p["build"] == e["build"] and p["sha256"] != f["sha256"]):
-            print(f"BEHIND  {key}: page {p['build'] if p else '-'} / {p['sha256'][:16] if p else '-'}…, latest b{e['build']} ({f['name']})")
-            bad += 1
-        else:
-            print(f"OK      {key}: page b{p['build']} ({p['file']})")
-    print(f"compared {src} with {PAGE}")
+    if len(sys.argv) > 2:
+        test = json.loads(Path(sys.argv[2]).read_text())
+    elif "lab-android" in local:
+        test = {"android": local["lab-android"]}
+    else:
+        p = ROOT / "release/latest-test.json"
+        test = json.loads(p.read_text()) if p.exists() else {}
+    bad = compare(local, fetch("latest.json"), STABLE, "stable")
+    try:
+        page_test = fetch("latest-test.json")
+    except subprocess.CalledProcessError:
+        page_test = None
+        if test:
+            print("BEHIND  [test] the page has no latest-test.json"); bad += 1
+    if page_test is not None:
+        bad += compare(test, page_test, TEST, "test")
+    print(f"compared {src} (+ test channel) with {BASE}")
     sys.exit(1 if bad else 0)
 
 

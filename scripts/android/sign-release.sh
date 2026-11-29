@@ -13,7 +13,15 @@
 #              GitHub Actions run ID (repo $PSST_REPO, default georgonr/psst) into a temporary directory first.
 #   output-dir default: <repo>/dist/android (gitignored). With the default, the result is published via
 #              scripts/release/publish.py: older files -> dist/archive/android/, dist/LATEST.md updated.
-#   PSST_UPLOAD_DOWNLOAD_PAGE=1  also publish the arm64 APK on https://app.psst.pro/download (off by default, D111)
+#   PSST_RELEASE_CHANNEL (REQUIRED, D119) — what the build is for:
+#     stable  psst (eu.macet.psst) for Google Play / Play review → dist/android/ + release/latest.json, and ALWAYS
+#             uploaded to https://app.psst.pro/download (arm64, armv7, x86_64 APK + AAB), SHA-256 checked over HTTPS
+#     test    psst lab (eu.macet.psst.lab, name "psst lab") → files psst-lab-android-…, dist/lab-android/ +
+#             release/latest-test.json, ALWAYS uploaded to the test channel of the download page (APKs)
+#     none    local / experimental build: signed into the given output dir only, never published (needs output-dir)
+#   Rule (D119): the APK on the download page is never behind the build in Google Play or sent to Play review.
+#   If the upload or its verification fails, dist/<dir>/RELEASE-INCOMPLETE-b<N>.txt is written and the script exits
+#   1: the release is NOT finished and must not go to Google Play until a rerun succeeds.
 #   PSST_NOTE  one sentence "what changed" for dist/LATEST.md (required when publishing to dist/android).
 #
 # File names (BUILD.md "Verzovanie"): psst-android-<YYYYMMDD>-b<build>-<abi>.apk, psst-android-<YYYYMMDD>-b<build>.aab
@@ -58,6 +66,15 @@ else
 fi
 PUBLISH=0
 if [ -n "${1:-}" ]; then OUT_DIR="$1"; else OUT_DIR="$(mktemp -d)"; PUBLISH=1; fi
+CHANNEL="${PSST_RELEASE_CHANNEL:-}"
+case "$CHANNEL" in
+  stable|test) [ "$PUBLISH" = 1 ] || die "PSST_RELEASE_CHANNEL=$CHANNEL publishes to dist/ and the download page — omit output-dir" ;;
+  none) [ "$PUBLISH" = 0 ] || die "PSST_RELEASE_CHANNEL=none needs an output-dir (a local build is never published)" ;;
+  *) die "set PSST_RELEASE_CHANNEL=stable (Google Play / review), test (psst lab) or none (local only) — D119" ;;
+esac
+[ -z "${PSST_UPLOAD_DOWNLOAD_PAGE:-}" ] || echo "note: PSST_UPLOAD_DOWNLOAD_PAGE is obsolete (D119) — stable/test always upload"
+WANT_PKG=eu.macet.psst; PREFIX=psst-android; PLAT=android
+if [ "$CHANNEL" = test ]; then WANT_PKG=eu.macet.psst.lab; PREFIX=psst-lab-android; PLAT=lab-android; fi
 [ "$PUBLISH" = 0 ] || [ -n "${PSST_NOTE:-}" ] || die "set PSST_NOTE=\"what changed\" (one sentence for dist/LATEST.md)"
 [ -d "$IN_DIR" ] || die "input directory $IN_DIR not found"
 
@@ -126,9 +143,15 @@ while IFS= read -r -d '' apk; do
   [ -n "$b" ] && [ "$b" -gt 0 ] || die "$apk: versionName '$version' has no build number (local build without PSST_BUILD_NUMBER?)"
   [ -z "${BUILD:-}" ] || [ "$BUILD-$DATE" = "$b-$d" ] || die "mixed builds in $IN_DIR ($BUILD-$DATE vs $b-$d)"
   BUILD="$b"; DATE="$d"
+  # D119: the app id decides the channel — psst lab must never replace psst on a phone, nor psst go out as a test
+  pkg="$("$AAPT2" dump packagename "$apk" 2>/dev/null)"
+  [ "$pkg" = "$WANT_PKG" ] || die "$apk is '$pkg', channel $CHANNEL needs '$WANT_PKG'"
+  if [ "$CHANNEL" = test ]; then
+    "$AAPT2" dump badging "$apk" 2>/dev/null | grep -q "^application-label:'psst lab'" || die "$apk: psst lab must be named 'psst lab'"
+  fi
   abi="$(echo "$base" | sed -E 's/^app-[a-z]+-(.*)-release-unsigned$/\1/')"
   case "$abi" in arm64-v8a) abi=arm64;; armeabi-v7a) abi=armv7;; esac
-  out="$OUT_DIR/psst-android-$DATE-b$BUILD-${abi}.apk"
+  out="$OUT_DIR/$PREFIX-$DATE-b$BUILD-${abi}.apk"
   echo "==> $apk -> $out"
   aligned="$(mktemp -t psst-aligned).apk"
   "$ZIPALIGN" -P 16 -f 4 "$apk" "$aligned"
@@ -148,7 +171,7 @@ done < <(find "$IN_DIR" -type f -name '*-unsigned.apk' -print0 | sort -z)
 # ---------- AAB ----------
 while IFS= read -r -d '' aab; do
   [ -n "${BUILD:-}" ] || die "sign the APKs together with the AAB (build number is read from the APK)"
-  out="$OUT_DIR/psst-android-$DATE-b$BUILD.aab"
+  out="$OUT_DIR/$PREFIX-$DATE-b$BUILD.aab"
   echo "==> $aab -> $out"
   jarsigner -keystore "$KS_FILE" -storepass:env PSST_STORE_PASS -keypass:env PSST_KEY_PASS \
     -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "$out" "$aab" "$KEY_ALIAS" >/dev/null
@@ -163,17 +186,12 @@ unset PSST_STORE_PASS PSST_KEY_PASS
 [ "${#SIGNED[@]}" -gt 0 ] || die "no *-unsigned.apk or *.aab found in $IN_DIR"
 
 if [ "$PUBLISH" = 1 ]; then
-  python3 "$REPO_ROOT/scripts/release/publish.py" android "$BUILD" "$DATE" --note "$PSST_NOTE" "${SIGNED[@]}"
-  # download page https://app.psst.pro/download (D59): upload + HTTPS SHA-256 check; failure = build failure.
-  # D111: only on explicit request (PSST_UPLOAD_DOWNLOAD_PAGE=1) — signing a build must never publish it by itself
-  # (26.11.2 b59 went to the page for ~4 minutes because the upload was the default).
-  if [ "${PSST_UPLOAD_DOWNLOAD_PAGE:-0}" = 1 ]; then
-    "$REPO_ROOT/scripts/release/upload-download.sh" android "$REPO_ROOT/dist/android/psst-android-$DATE-b$BUILD-arm64.apk" "$PSST_NOTE"
-  else
-    echo "download page NOT updated (set PSST_UPLOAD_DOWNLOAD_PAGE=1 to publish this build on app.psst.pro/download)"
-  fi
+  python3 "$REPO_ROOT/scripts/release/publish.py" "$PLAT" "$BUILD" "$DATE" --note "$PSST_NOTE" "${SIGNED[@]}"
   rmdir "$OUT_DIR" 2>/dev/null || true
-  OUT_DIR="$REPO_ROOT/dist/android"
+  OUT_DIR="$REPO_ROOT/dist/$PLAT"
+  # D119 (replaces the opt-in of D111): every stable/test build goes to the download page — the page must never be
+  # behind Google Play. Upload + HTTPS SHA-256 check per file, then the check of both channels.
+  "$REPO_ROOT/scripts/release/publish-android-page.sh" "$CHANNEL" "$OUT_DIR" "$BUILD" "$DATE" "$PSST_NOTE"
 else
   ( cd "$OUT_DIR" && shasum -a 256 $(for f in "${SIGNED[@]}"; do basename "$f"; done) > SHA256SUMS )
 fi
