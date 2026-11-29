@@ -1390,3 +1390,18 @@ deaktivovaný ani zástupný účet (ten by meno v Synapse spálil natrvalo).
 - Overené na ostrom serveri: rezervácia `qa-adm1-rez` → registrácia (POST /register, aj `QA-ADM1-REZ `) a GraphQL
   vracajú to isté ako obsadené `qa-adm1a`; po reštarte MAS stále rezervované; po odblokovaní je meno voľné (ostáva len
   captcha). Celú registráciu s hCaptcha automat na produkcii neprejde (D88) — to skúša človek.
+
+**D115 — Značka GEOTON natrvalo namiesto GT.** Doplnok k dávke ADM-1, nahrádza „GT“ z D105.
+- **Hneď (web):** úvodná stránka psst.pro SK/EN a stránka odkazov `/u/`, `/r/`: pätička „Powered by GEOTON“ (od D105
+  tam bolo „© 2026 GT“, predtým „Powered by GT“). Súkromie, Podmienky, Zmazanie účtu, Podpora: „MACET, s.r.o. ·
+  psst@psst.pro · © 2026 GEOTON“ — prevádzkovateľ MACET, s.r.o. ostáva. Element Web na app.psst.pro (b41): pätička
+  prihlasovacích obrazoviek a Pomocník a O aplikácii „© 2026 GEOTON“ (`apps/web/src/utils/psstCopyright.ts`).
+  Prihlasovacie stránky MAS a stránka na stiahnutie podpis GT nemali (overené), nemenili sa.
+- **Od verzie 26.11.3 copyright „2026 GEOTON“ všade**; v appkách sa teraz nič nemení ani nestavia. Miesta na zmenu:
+  iOS `LegalInformationScreen.swift` („© 2026 GT“), Android `features/preferences/impl/.../psst_strings.xml`
+  (`psst_about_copyright`), desktop `apps/desktop/electron-builder.ts` `copyright` (macOS `NSHumanReadableCopyright`,
+  Windows `LegalCopyright`). Desktop berie text v O aplikácii z rovnakej konštanty ako web, takže ďalší desktop build
+  ho už bude mať.
+- **Texty obchodov na budúcu verziu upravené:** `appstore-listing/FORMS.md` a `README.md` — pole Copyright
+  `2026 GEOTON` od 26.11.3 (vo verzii 26.11.2 ostáva `2026 GT`, App Store Connect sa nemenil), `play-listing/{sk,en-US}/
+  full-description.txt` — posledný riadok „© 2026 GEOTON“ (do Play Console sa nič neposlalo).

@@ -1,13 +1,13 @@
 {
  "web": {
-  "build": 40,
-  "date": "20261128",
-  "note": "26.11.2: psst.pro odkazy namiesto matrix.to (D111), slovenské preklady, © 2026 GT (lokálny build)",
+  "build": 41,
+  "date": "20261129",
+  "note": "26.11.2: © 2026 GEOTON v pätičke prihlásenia a v O aplikácii (D115), lokálny build",
   "dir": "web",
   "files": [
    {
-    "name": "psst-web-20261128-b40.tar.gz",
-    "sha256": "afe91f1190664b193e3c37e39f2fdd5b910d848b2a76ed3a698baf678e58e032"
+    "name": "psst-web-20261129-b41.tar.gz",
+    "sha256": "ab6dbe39d44117f1f34f8bdcd06d14f645625f89ba731dadfe44a1f734b23a0e"
    }
   ]
  },
