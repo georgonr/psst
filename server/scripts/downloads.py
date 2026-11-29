@@ -11,7 +11,12 @@ Runs as the dedicated user `psst-dl`, either as the forced command of its SSH ke
 or directly on the server: `sudo -u psst-dl scripts/downloads.py render`.
 
 put: stores the file only if the SHA-256 of what was received matches, refuses an older build, then atomically
-updates latest.json and index.html and deletes the previous file of that platform (only current versions stay).
+updates latest.json and index.html and moves the previous file of that platform to archive/ (D119: not listed, the two
+most recent older builds per platform are kept).
+
+Channels (D119): stable = android, android-armv7, android-x86_64, android-aab, windows, macos (latest.json);
+test = test-android, test-android-armv7, test-android-x86_64 (latest-test.json) — "psst lab" (eu.macet.psst.lab), a
+separate app installed next to psst, files psst-lab-android-<YYYYMMDD>-b<N>-<abi>.apk.
 """
 import datetime as dt
 import hashlib
@@ -28,6 +33,9 @@ ROOT = os.environ.get("PSST_DOWNLOADS", os.path.join(os.path.dirname(os.path.abs
 ROOT = os.path.abspath(ROOT)
 FILES = os.path.join(ROOT, "files")
 STATE = os.path.join(ROOT, "latest.json")
+STATE_TEST = os.path.join(ROOT, "latest-test.json")     # D119: test channel (psst lab)
+ARCHIVE = os.path.join(ROOT, "archive")                  # D119: previous builds, not listed on the page
+ARCHIVE_KEEP = 2
 APP_DOMAIN = os.environ.get("APP_DOMAIN", "app.psst.pro")
 WEB_DOMAIN = os.environ.get("WEB_DOMAIN") or os.environ.get("SERVER_NAME") or "psst.pro"   # /privacy, /terms (D87)
 PLATFORMS = {
@@ -35,6 +43,11 @@ PLATFORMS = {
     # D87: the same Android build for older 32-bit phones and as App Bundle (the file uploaded to Google Play)
     "android-armv7": {"name": "Android 32-bit (armv7)", "ext": "apk", "pattern": r"psst-android-(\d{8})-b(\d+)-armv7\.apk"},
     "android-aab": {"name": "Android App Bundle (AAB)", "ext": "aab", "pattern": r"psst-android-(\d{8})-b(\d+)\.aab"},
+    # D119: x86_64 APK (emulators, x86 tablets / Chromebooks) and the test channel (psst lab, its own app id)
+    "android-x86_64": {"name": "Android x86_64", "ext": "apk", "pattern": r"psst-android-(\d{8})-b(\d+)-x86_64\.apk"},
+    "test-android": {"name": "psst lab (Android)", "ext": "apk", "pattern": r"psst-lab-android-(\d{8})-b(\d+)-arm64\.apk"},
+    "test-android-armv7": {"name": "psst lab armv7", "ext": "apk", "pattern": r"psst-lab-android-(\d{8})-b(\d+)-armv7\.apk"},
+    "test-android-x86_64": {"name": "psst lab x86_64", "ext": "apk", "pattern": r"psst-lab-android-(\d{8})-b(\d+)-x86_64\.apk"},
     "windows": {"name": "Windows", "ext": "msi", "pattern": r"psst-windows-(\d{8})-b(\d+)\.msi"},
     "macos": {"name": "macOS", "ext": "dmg", "pattern": r"psst-macos-(\d{8})-b(\d+)\.dmg"},
 }
@@ -46,12 +59,16 @@ def die(msg, code=1):
     sys.exit(code)
 
 
-def load():
+def load(path=STATE):
     try:
-        with open(STATE) as f:
+        with open(path) as f:
             return json.load(f)
     except FileNotFoundError:
         return {}
+
+
+def state_path(platform):
+    return STATE_TEST if platform.startswith("test-") else STATE
 
 
 def write_atomic(path, data: bytes, mode=0o644):
@@ -172,22 +189,70 @@ footer{margin-top:28px;color:var(--mut);font-size:14px}a{color:var(--acc)}
 .store .as{height:48px;width:auto}
 .store .gp{height:71.43px;width:auto;margin:-11.71px}
 .tm{font-size:12px;opacity:.85}
+.grid.one{grid-template-columns:1fr;margin-top:16px}.card.test{border-style:dashed}
+.btn.lab{background:#d08a00;color:#1a1100}
 """
 
 
-def android_more(state, build):
-    """D87: armv7 APK and AAB of the same Android build, as small links under the main (arm64) download."""
+def file_list(state, build, items):
+    """Files of the same build as small links with SHA-256 (D87, D119)."""
     rows = []
-    for key, what in (("android-armv7", "APK for older 32-bit phones (armv7)"), ("android-aab", "App Bundle (AAB, for Google Play)")):
+    for key, what in items:
         e = state.get(key)
         if not e or e["build"] != build:
             continue
         rows.append(f'<li><a href="files/{html.escape(e["file"])}" download>{what}</a> · {human(e["size"])}'
                     f'<div class="sha" title="SHA-256">{html.escape(e["file"])} · SHA-256: {e["sha256"]}</div></li>')
-    return f'<div class="how"><b>Other files of b{build}:</b><ul class="more">{"".join(rows)}</ul></div>' if rows else ""
+    return f'<ul class="more">{"".join(rows)}</ul>' if rows else ""
 
 
-def render(state):
+ANDROID_MORE = (("android-armv7", "APK for older 32-bit phones (armv7) · <span lang=\"sk\">pre staršie 32-bitové telefóny</span>"),
+                ("android-x86_64", "APK x86_64 (emulators, x86 tablets) · <span lang=\"sk\">emulátory, x86 tablety</span>"),
+                ("android-aab", "App Bundle (AAB, the file for Google Play)"))
+TEST_MORE = (("test-android-armv7", "psst lab APK armv7"), ("test-android-x86_64", "psst lab APK x86_64"))
+
+TEST_WARN = """<div class="warn" lang="sk"><b>Testovacia verzia – psst lab.</b> Pre ľudí, ktorí skúšajú novinky pred vydaním
+(obdoba psst lab v TestFlighte). Môže obsahovať chyby a meniť sa zo dňa na deň. Inštaluje sa ako <b>samostatná
+aplikácia „psst lab“</b> s inou ikonou <b>vedľa</b> ostrej psst a nikdy ju neprepíše; prihlasujete sa v nej zvlášť.
+Na bežné používanie inštalujte psst z Google Play.</div>
+<div class="warn" lang="en"><b>Test version – psst lab.</b> For people who try new features before release (like psst
+lab in TestFlight). It may contain bugs and change from day to day. It installs as a <b>separate app “psst lab”</b>
+with a different icon <b>next to</b> psst and never replaces it; you sign in to it separately. For everyday use,
+install psst from Google Play.</div>"""
+
+
+def android_card(e, state):
+    d = e["date"]
+    return (f'<section class="card" id="android"><h2>Android</h2>' + store_badge("google-play") + GOOGLE_PLAY_NOTE
+            + f'<div class="meta"><b>Aktuálna verzia · Current version</b>: build <b>b{e["build"]}</b> · '
+            f'{d[:4]}-{d[4:6]}-{d[6:]} · {human(e["size"])}</div>'
+            f'<a class="btn" href="files/{html.escape(e["file"])}" download>Download APK · <span lang="sk">Stiahnuť APK</span></a>'
+            f'<div class="meta">{html.escape(e["file"])} (arm64, most phones · <span lang="sk">väčšina telefónov</span>)</div>'
+            f'<div class="sha" title="SHA-256">SHA-256: {e["sha256"]}</div>'
+            f'<div class="how">{HOWTO["android"]}</div>'
+            + (f'<div class="how"><b>Other files of b{e["build"]} · <span lang="sk">Ďalšie súbory b{e["build"]}</span>:</b>'
+               f'{file_list(state, e["build"], ANDROID_MORE)}</div>' if file_list(state, e["build"], ANDROID_MORE) else "")
+            + ANDROID_STEPS + '</section>')
+
+
+def test_card(test):
+    e = test.get("test-android")
+    head = '<section class="card test" id="android-test"><h2>Testovacia verzia (Android) · Test version (Android)</h2>'
+    if not e:
+        return (head + '<p class="soon">Zatiaľ žiadna testovacia verzia. · <span lang="en">No test version yet.</span></p>'
+                + TEST_WARN + '</section>')
+    d = e["date"]
+    return (head + f'<div class="meta">psst lab · build <b>b{e["build"]}</b> · {d[:4]}-{d[4:6]}-{d[6:]} · {human(e["size"])}</div>'
+            + TEST_WARN
+            + f'<a class="btn lab" href="files/{html.escape(e["file"])}" download>Stiahnuť psst lab (APK) · '
+            f'<span lang="en">Download psst lab (APK)</span></a>'
+            f'<div class="meta">{html.escape(e["file"])}</div><div class="sha" title="SHA-256">SHA-256: {e["sha256"]}</div>'
+            + file_list(test, e["build"], TEST_MORE)
+            + (f'<div class="how">{html.escape(e["note"])}</div>' if e.get("note") else "") + '</section>')
+
+
+def render(state, test=None):
+    test = test or {}
     cards = []
     for key in ("android", "windows", "macos"):
         p = PLATFORMS[key]
@@ -195,18 +260,17 @@ def render(state):
         if not e:
             cards.append(f'<section class="card"><h2>{p["name"]}</h2><p class="soon">Not available yet</p></section>')
             continue
+        if key == "android":
+            cards.append(android_card(e, state))
+            continue
         d = e["date"]
         cards.append(
             f'<section class="card" id="{key}"><h2>{p["name"]}</h2>'
-            + (store_badge("google-play") + GOOGLE_PLAY_NOTE if key == "android" else "")
-            + f'<div class="meta">Build <b>b{e["build"]}</b> · {d[:4]}-{d[4:6]}-{d[6:]} · {human(e["size"])}</div>'
-            f'<a class="btn" href="files/{html.escape(e["file"])}" download>'
-            f'{"Download APK" if key == "android" else "Download for " + p["name"]}</a>'
+            f'<div class="meta">Build <b>b{e["build"]}</b> · {d[:4]}-{d[4:6]}-{d[6:]} · {human(e["size"])}</div>'
+            f'<a class="btn" href="files/{html.escape(e["file"])}" download>Download for {p["name"]}</a>'
             f'<div class="meta">{html.escape(e["file"])}</div>'
             f'<div class="sha" title="SHA-256">SHA-256: {e["sha256"]}</div>'
             f'<div class="how">{HOWTO[key]}</div>'
-            + (android_more(state, e["build"]) if key == "android" else "")
-            + (ANDROID_STEPS if key == "android" else "")
             + (MACOS_UNSIGNED if key == "macos" and not e.get("signed") else "")
             + '</section>')
     cards.insert(0, '<section class="card" id="ios"><h2>iPhone &amp; iPad</h2>' + store_badge("app-store")
@@ -221,6 +285,7 @@ def render(state):
 <p class="lead">Private, end-to-end encrypted messenger. Pick your platform — always the latest version.
 Prefer the browser? <a href="https://{APP_DOMAIN}/">Open psst on the web</a>.</p>
 <div class="grid">{''.join(cards)}</div>
+<div class="grid one">{test_card(test)}</div>
 <p class="lead" lang="sk"><b>Účet:</b> v appke zvoľte <b>Create account</b> (Vytvoriť účet). Účet si môže vytvoriť
 ktokoľvek od 18 rokov; ľudí v psst nájdete podľa presného mena účtu (napr. <code>jana</code>).</p>
 <p class="lead"><b>Account:</b> in the app choose <b>Create account</b>. Anyone aged 18 or over can create one; you find
@@ -231,16 +296,38 @@ a vytvorte si nový účet (Create account). Stará verzia o novej sama nevie.</
 <p class="lead"><b>Used psst before?</b> Install the new version over the old one — it opens on the sign-in screen.
 psst moved to a new server and old accounts and messages were not carried over: create a new account
 (Create account). The old version does not learn about this update by itself.</p>
-<footer>Updated {updated} · <a href="latest.json">latest.json</a> ·
+<footer>Updated {updated} · <a href="latest.json">latest.json</a> · <a href="latest-test.json">latest-test.json</a> ·
 <a href="https://{WEB_DOMAIN}/privacy">Privacy Policy</a> · <a href="https://{WEB_DOMAIN}/terms">Terms</a> ·
 <a href="https://{WEB_DOMAIN}/delete-account">Delete account</a> · <a href="mailto:psst@psst.pro">psst@psst.pro</a> ·
 <a href="https://github.com/georgonr/psst">Source code (AGPL-3.0)</a><br><span class="tm">{TRADEMARKS}</span></footer>
 </div></body></html>"""
 
 
-def save_and_render(state):
-    write_atomic(STATE, (json.dumps(state, indent=1, sort_keys=True) + "\n").encode())
-    write_atomic(os.path.join(ROOT, "index.html"), render(state).encode())
+def save_and_render(state, test=None, path=STATE):
+    """Writes the state file of one channel and re-renders the page from both channels."""
+    write_atomic(path, (json.dumps(state, indent=1, sort_keys=True) + "\n").encode())
+    stable = state if path == STATE else load(STATE)
+    test = state if path == STATE_TEST else (test if test is not None else load(STATE_TEST))
+    write_atomic(os.path.join(ROOT, "index.html"), render(stable, test).encode())
+
+
+def archive_old():
+    """D119: files that are no longer current go to archive/ (not deleted, not listed); keep ARCHIVE_KEEP builds."""
+    current = {e["file"] for st in (load(STATE), load(STATE_TEST)) for e in st.values()}
+    os.makedirs(ARCHIVE, exist_ok=True)
+    for f in os.listdir(FILES):
+        if not f.startswith(".") and f not in current:
+            os.replace(os.path.join(FILES, f), os.path.join(ARCHIVE, f))
+            print(f"archived old {f}")
+    groups = {}
+    for f in os.listdir(ARCHIVE):
+        m = re.fullmatch(r"(psst-(?:lab-)?[a-z]+)-\d{8}-b(\d+)(.*)", f)
+        if m:
+            groups.setdefault(m.group(1) + m.group(3), []).append((int(m.group(2)), f))
+    for items in groups.values():
+        for _, f in sorted(items, reverse=True)[ARCHIVE_KEEP:]:
+            os.unlink(os.path.join(ARCHIVE, f))
+            print(f"removed old {f}")
 
 
 # ------------------------------------------------------------------ commands
@@ -250,13 +337,14 @@ def cmd_put(platform, name, sha, build, date, note_b64=""):
         die(f"unknown platform {platform}")
     m = re.fullmatch(PLATFORMS[platform]["pattern"], name)
     if not m:
-        die(f"file name {name} does not follow psst-{platform}-<YYYYMMDD>-b<N>…")
+        die(f"file name {name} does not match {PLATFORMS[platform]['pattern']} ({platform})")
     if m.group(1) != date or m.group(2) != str(int(build)):
         die("build/date do not match the file name")
     if not re.fullmatch(r"[0-9a-f]{64}", sha):
         die("sha256 must be 64 hex chars")
     note = base64.b64decode(note_b64).decode()[:300] if note_b64 else ""
-    state = load()
+    path = state_path(platform)
+    state = load(path)
     prev = state.get(platform)
     if prev and int(build) < prev["build"]:
         die(f"b{build} is older than the published b{prev['build']}")
@@ -283,13 +371,10 @@ def cmd_put(platform, name, sha, build, date, note_b64=""):
             os.unlink(tmp)
     state[platform] = {"file": name, "sha256": sha, "build": int(build), "date": date, "size": size, "note": note,
                        "uploaded": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
-    save_and_render(state)
-    # keep only current files
-    current = {e["file"] for e in state.values()}
-    for f in os.listdir(FILES):
-        if not f.startswith(".") and f not in current:
-            os.unlink(os.path.join(FILES, f))
-            print(f"removed old {f}")
+    # D119: other files of an older build of the same channel family (e.g. b58 armv7 after b59 arm64) stay listed
+    # only while they belong to the current build — render() shows extra files only for the same build number
+    save_and_render(state, path=path)
+    archive_old()
     print(f"published {platform} b{build}: https://{APP_DOMAIN}/download/files/{name}")
 
 
@@ -318,9 +403,11 @@ def main(argv):
     elif cmd == "signed" and len(rest) == 3:
         cmd_signed(*rest)
     elif cmd == "status":
-        print(json.dumps(load(), indent=1, sort_keys=True))
+        print(json.dumps({"stable": load(STATE), "test": load(STATE_TEST)}, indent=1, sort_keys=True))
     elif cmd == "render":
         os.makedirs(FILES, exist_ok=True)
+        if not os.path.exists(STATE_TEST):     # D119: the test channel exists even while it is empty
+            write_atomic(STATE_TEST, b"{}\n")
         save_and_render(load())
         print("rendered")
     else:
