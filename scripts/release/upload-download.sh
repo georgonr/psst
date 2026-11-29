@@ -3,7 +3,7 @@
 #
 #   scripts/release/upload-download.sh <platform> <file> ["what changed"]
 #   platform: android, android-armv7, android-x86_64, android-aab, windows, macos (stable channel, latest.json)
-#             test-android, test-android-armv7, test-android-x86_64 (test channel "psst lab", latest-test.json, D119)
+#             test-android, test-android-armv7, test-android-x86_64 (test channel, latest-test.json, D119/D120)
 #
 # - file must follow the naming convention (BUILD.md): psst-<platform>-<YYYYMMDD>-b<N>[-arm64].<apk|msi|dmg>
 # - upload over SSH as psst-dl (key restricted to server/scripts/downloads.py; it checks SHA-256, refuses older
@@ -22,20 +22,22 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 [ -f "$KEY" ] || die "missing upload key $KEY"
 NAME="$(basename "$FILE")"
 # android-armv7 / -x86_64 / -aab (D87, D119) are files of the Android build: psst-android-…-armv7.apk, psst-android-….aab
-# test-* (D119): psst lab, files psst-lab-android-…; the page keeps it in latest-test.json
+# test-* (D119/D120): test builds of psst, files psst-test-android-…; the page keeps them in latest-test.json
 CHANNEL_JSON=latest.json; PREFIX=psst
-if [[ "$PLATFORM" == test-* ]]; then CHANNEL_JSON=latest-test.json; PREFIX=psst-lab; fi
+if [[ "$PLATFORM" == test-* ]]; then CHANNEL_JSON=latest-test.json; PREFIX=psst-test; fi
 FAMILY="${PLATFORM#test-}"; FAMILY="${FAMILY%%-*}"
 [[ "$NAME" =~ ^$PREFIX-$FAMILY-([0-9]{8})-b([0-9]+)(-arm64|-armv7|-x86_64)?\.(apk|aab|msi|dmg)$ ]] || die "$NAME does not follow the naming convention for $PLATFORM"
 DATE="${BASH_REMATCH[1]}"; BUILD="${BASH_REMATCH[2]}"
-# D119: the app id decides the channel — psst (eu.macet.psst) never goes to the test channel and psst lab
-# (eu.macet.psst.lab) never to the stable one, so a test build can never overwrite psst on a phone
+# D120: every APK is psst (eu.macet.psst); a test build (versionName with "-test") only to the test channel, a release
+# build only to the stable one
 if [[ "$NAME" == *.apk ]]; then
   AAPT2="${PSST_AAPT2:-$(ls -d "${PSST_TOOLS_DIR:-$HOME/.psst-tools}"/build-tools-*/aapt2 2>/dev/null | sort -V | tail -1)}"
   [ -x "$AAPT2" ] || die "aapt2 not found (PSST_AAPT2 or ~/.psst-tools/build-tools-*/aapt2) — cannot check the app id"
   PKG="$("$AAPT2" dump packagename "$FILE" 2>/dev/null)" || die "cannot read the app id of $NAME"
-  WANT=eu.macet.psst; [[ "$PLATFORM" == test-* ]] && WANT=eu.macet.psst.lab
-  [ "$PKG" = "$WANT" ] || die "$NAME has app id '$PKG', the $PLATFORM channel needs '$WANT'"
+  [ "$PKG" = eu.macet.psst ] || die "$NAME has app id '$PKG', psst builds must be 'eu.macet.psst'"
+  VER="$("$AAPT2" dump badging "$FILE" 2>/dev/null | sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p")"
+  if [[ "$PLATFORM" == test-* ]]; then [[ "$VER" == *-test* ]] || die "$NAME (versionName '$VER') is not a test build"
+  else [[ "$VER" != *-test* ]] || die "$NAME (versionName '$VER') is a test build — not for $PLATFORM"; fi
 fi
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 SHA="$(sha "$FILE")"

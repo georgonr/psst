@@ -5,9 +5,9 @@
 #   scripts/release/publish-android-page.sh <stable|test> <dir> <build> <YYYYMMDD> ["what changed"]
 #
 # stable: psst-android-<date>-b<N>-{arm64,armv7,x86_64}.apk + psst-android-<date>-b<N>.aab → latest.json
-# test:   psst-lab-android-<date>-b<N>-{arm64,armv7,x86_64}.apk                         → latest-test.json
+# test:   psst-test-android-<date>-b<N>-{arm64,armv7,x86_64}.apk (test build of psst, D120) → latest-test.json
 # Each file: upload over SSH (psst-dl), download over HTTPS, compare SHA-256 (upload-download.sh, it also checks the
-# app id eu.macet.psst / eu.macet.psst.lab). Then check-download-page.py compares both channels with dist/latest.json.
+# app id eu.macet.psst and the "-test" marker per channel). Then check-download-page.py compares both channels with dist/latest.json.
 # Any failure: <dir>/RELEASE-INCOMPLETE-b<N>.txt + exit 1 — the release is not finished (no Google Play upload).
 set -uo pipefail
 CHANNEL="${1:?stable|test}"; DIR="${2:?dir}"; BUILD="${3:?build}"; DATE="${4:?YYYYMMDD}"; NOTE="${5:-}"
@@ -15,7 +15,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 MARK="$DIR/RELEASE-INCOMPLETE-b$BUILD.txt"
 case "$CHANNEL" in
   stable) PREFIX=psst-android; KEYS=(android:-arm64.apk android-armv7:-armv7.apk android-x86_64:-x86_64.apk android-aab:.aab) ;;
-  test)   PREFIX=psst-lab-android; KEYS=(test-android:-arm64.apk test-android-armv7:-armv7.apk test-android-x86_64:-x86_64.apk) ;;
+  test)   PREFIX=psst-test-android; KEYS=(test-android:-arm64.apk test-android-armv7:-armv7.apk test-android-x86_64:-x86_64.apk) ;;
   *) echo "channel must be stable or test" >&2; exit 2 ;;
 esac
 fail() {

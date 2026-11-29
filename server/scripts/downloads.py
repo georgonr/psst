@@ -15,8 +15,8 @@ updates latest.json and index.html and moves the previous file of that platform 
 most recent older builds per platform are kept).
 
 Channels (D119): stable = android, android-armv7, android-x86_64, android-aab, windows, macos (latest.json);
-test = test-android, test-android-armv7, test-android-x86_64 (latest-test.json) — "psst lab" (eu.macet.psst.lab), a
-separate app installed next to psst, files psst-lab-android-<YYYYMMDD>-b<N>-<abi>.apk.
+test = test-android, test-android-armv7, test-android-x86_64 (latest-test.json) — test builds of psst itself (same
+app id eu.macet.psst, versionName marked "-test", D120), files psst-test-android-<YYYYMMDD>-b<N>-<abi>.apk.
 """
 import datetime as dt
 import hashlib
@@ -33,7 +33,7 @@ ROOT = os.environ.get("PSST_DOWNLOADS", os.path.join(os.path.dirname(os.path.abs
 ROOT = os.path.abspath(ROOT)
 FILES = os.path.join(ROOT, "files")
 STATE = os.path.join(ROOT, "latest.json")
-STATE_TEST = os.path.join(ROOT, "latest-test.json")     # D119: test channel (psst lab)
+STATE_TEST = os.path.join(ROOT, "latest-test.json")     # D119/D120: test channel (test builds of psst)
 ARCHIVE = os.path.join(ROOT, "archive")                  # D119: previous builds, not listed on the page
 ARCHIVE_KEEP = 2
 APP_DOMAIN = os.environ.get("APP_DOMAIN", "app.psst.pro")
@@ -43,11 +43,11 @@ PLATFORMS = {
     # D87: the same Android build for older 32-bit phones and as App Bundle (the file uploaded to Google Play)
     "android-armv7": {"name": "Android 32-bit (armv7)", "ext": "apk", "pattern": r"psst-android-(\d{8})-b(\d+)-armv7\.apk"},
     "android-aab": {"name": "Android App Bundle (AAB)", "ext": "aab", "pattern": r"psst-android-(\d{8})-b(\d+)\.aab"},
-    # D119: x86_64 APK (emulators, x86 tablets / Chromebooks) and the test channel (psst lab, its own app id)
+    # D119: x86_64 APK (emulators, x86 tablets / Chromebooks); D120: test channel = test builds of psst (same app id)
     "android-x86_64": {"name": "Android x86_64", "ext": "apk", "pattern": r"psst-android-(\d{8})-b(\d+)-x86_64\.apk"},
-    "test-android": {"name": "psst lab (Android)", "ext": "apk", "pattern": r"psst-lab-android-(\d{8})-b(\d+)-arm64\.apk"},
-    "test-android-armv7": {"name": "psst lab armv7", "ext": "apk", "pattern": r"psst-lab-android-(\d{8})-b(\d+)-armv7\.apk"},
-    "test-android-x86_64": {"name": "psst lab x86_64", "ext": "apk", "pattern": r"psst-lab-android-(\d{8})-b(\d+)-x86_64\.apk"},
+    "test-android": {"name": "psst test (Android)", "ext": "apk", "pattern": r"psst-test-android-(\d{8})-b(\d+)-arm64\.apk"},
+    "test-android-armv7": {"name": "psst test armv7", "ext": "apk", "pattern": r"psst-test-android-(\d{8})-b(\d+)-armv7\.apk"},
+    "test-android-x86_64": {"name": "psst test x86_64", "ext": "apk", "pattern": r"psst-test-android-(\d{8})-b(\d+)-x86_64\.apk"},
     "windows": {"name": "Windows", "ext": "msi", "pattern": r"psst-windows-(\d{8})-b(\d+)\.msi"},
     "macos": {"name": "macOS", "ext": "dmg", "pattern": r"psst-macos-(\d{8})-b(\d+)\.dmg"},
 }
@@ -209,16 +209,16 @@ def file_list(state, build, items):
 ANDROID_MORE = (("android-armv7", "APK for older 32-bit phones (armv7) · <span lang=\"sk\">pre staršie 32-bitové telefóny</span>"),
                 ("android-x86_64", "APK x86_64 (emulators, x86 tablets) · <span lang=\"sk\">emulátory, x86 tablety</span>"),
                 ("android-aab", "App Bundle (AAB, the file for Google Play)"))
-TEST_MORE = (("test-android-armv7", "psst lab APK armv7"), ("test-android-x86_64", "psst lab APK x86_64"))
+TEST_MORE = (("test-android-armv7", "APK armv7"), ("test-android-x86_64", "APK x86_64"))
 
-TEST_WARN = """<div class="warn" lang="sk"><b>Testovacia verzia – psst lab.</b> Pre ľudí, ktorí skúšajú novinky pred vydaním
-(obdoba psst lab v TestFlighte). Môže obsahovať chyby a meniť sa zo dňa na deň. Inštaluje sa ako <b>samostatná
-aplikácia „psst lab“</b> s inou ikonou <b>vedľa</b> ostrej psst a nikdy ju neprepíše; prihlasujete sa v nej zvlášť.
-Na bežné používanie inštalujte psst z Google Play.</div>
-<div class="warn" lang="en"><b>Test version – psst lab.</b> For people who try new features before release (like psst
-lab in TestFlight). It may contain bugs and change from day to day. It installs as a <b>separate app “psst lab”</b>
-with a different icon <b>next to</b> psst and never replaces it; you sign in to it separately. For everyday use,
-install psst from Google Play.</div>"""
+TEST_WARN = """<div class="warn" lang="sk"><b>Nainštaluje sa len na telefón bez psst z Google Play; odinštalovanie psst zmaže
+rozhovory a kľúče v telefóne.</b> Testovacia verzia je pre ľudí, ktorí skúšajú novinky pred vydaním. Je to tá istá
+aplikácia psst (rovnaký identifikátor), len skorší build – môže obsahovať chyby. Na bežné používanie inštalujte psst
+z Google Play.</div>
+<div class="warn" lang="en"><b>It installs only on a phone without psst from Google Play; uninstalling psst deletes
+the conversations and keys on the phone.</b> The test version is for people who try new features before release. It
+is the same psst app (same app id), just an earlier build – it may contain bugs. For everyday use, install psst from
+Google Play.</div>"""
 
 
 def android_card(e, state):
@@ -242,10 +242,10 @@ def test_card(test):
         return (head + '<p class="soon">Zatiaľ žiadna testovacia verzia. · <span lang="en">No test version yet.</span></p>'
                 + TEST_WARN + '</section>')
     d = e["date"]
-    return (head + f'<div class="meta">psst lab · build <b>b{e["build"]}</b> · {d[:4]}-{d[4:6]}-{d[6:]} · {human(e["size"])}</div>'
+    return (head + f'<div class="meta">Testovací build · test build <b>b{e["build"]}</b> · {d[:4]}-{d[4:6]}-{d[6:]} · {human(e["size"])}</div>'
             + TEST_WARN
-            + f'<a class="btn lab" href="files/{html.escape(e["file"])}" download>Stiahnuť psst lab (APK) · '
-            f'<span lang="en">Download psst lab (APK)</span></a>'
+            + f'<a class="btn lab" href="files/{html.escape(e["file"])}" download>Stiahnuť testovaciu verziu (APK) · '
+            f'<span lang="en">Download the test version (APK)</span></a>'
             f'<div class="meta">{html.escape(e["file"])}</div><div class="sha" title="SHA-256">SHA-256: {e["sha256"]}</div>'
             + file_list(test, e["build"], TEST_MORE)
             + (f'<div class="how">{html.escape(e["note"])}</div>' if e.get("note") else "") + '</section>')
@@ -321,7 +321,7 @@ def archive_old():
             print(f"archived old {f}")
     groups = {}
     for f in os.listdir(ARCHIVE):
-        m = re.fullmatch(r"(psst-(?:lab-)?[a-z]+)-\d{8}-b(\d+)(.*)", f)
+        m = re.fullmatch(r"(psst-(?:test-)?[a-z]+)-\d{8}-b(\d+)(.*)", f)
         if m:
             groups.setdefault(m.group(1) + m.group(3), []).append((int(m.group(2)), f))
     for items in groups.values():

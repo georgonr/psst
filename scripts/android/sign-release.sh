@@ -16,8 +16,9 @@
 #   PSST_RELEASE_CHANNEL (REQUIRED, D119) — what the build is for:
 #     stable  psst (eu.macet.psst) for Google Play / Play review → dist/android/ + release/latest.json, and ALWAYS
 #             uploaded to https://app.psst.pro/download (arm64, armv7, x86_64 APK + AAB), SHA-256 checked over HTTPS
-#     test    psst lab (eu.macet.psst.lab, name "psst lab") → files psst-lab-android-…, dist/lab-android/ +
-#             release/latest-test.json, ALWAYS uploaded to the test channel of the download page (APKs)
+#     test    test build of psst (same app id eu.macet.psst, versionName marked "-test", D120) → files
+#             psst-test-android-…, dist/test-android/ + release/latest-test.json, ALWAYS uploaded to the test channel
+#             of the download page (APKs). It installs only on a phone without psst from Google Play.
 #     none    local / experimental build: signed into the given output dir only, never published (needs output-dir)
 #   Rule (D119): the APK on the download page is never behind the build in Google Play or sent to Play review.
 #   If the upload or its verification fails, dist/<dir>/RELEASE-INCOMPLETE-b<N>.txt is written and the script exits
@@ -70,11 +71,11 @@ CHANNEL="${PSST_RELEASE_CHANNEL:-}"
 case "$CHANNEL" in
   stable|test) [ "$PUBLISH" = 1 ] || die "PSST_RELEASE_CHANNEL=$CHANNEL publishes to dist/ and the download page — omit output-dir" ;;
   none) [ "$PUBLISH" = 0 ] || die "PSST_RELEASE_CHANNEL=none needs an output-dir (a local build is never published)" ;;
-  *) die "set PSST_RELEASE_CHANNEL=stable (Google Play / review), test (psst lab) or none (local only) — D119" ;;
+  *) die "set PSST_RELEASE_CHANNEL=stable (Google Play / review), test (test build of psst, versionName '-test') or none (local only) — D119/D120" ;;
 esac
 [ -z "${PSST_UPLOAD_DOWNLOAD_PAGE:-}" ] || echo "note: PSST_UPLOAD_DOWNLOAD_PAGE is obsolete (D119) — stable/test always upload"
 WANT_PKG=eu.macet.psst; PREFIX=psst-android; PLAT=android
-if [ "$CHANNEL" = test ]; then WANT_PKG=eu.macet.psst.lab; PREFIX=psst-lab-android; PLAT=lab-android; fi
+if [ "$CHANNEL" = test ]; then PREFIX=psst-test-android; PLAT=test-android; fi
 [ "$PUBLISH" = 0 ] || [ -n "${PSST_NOTE:-}" ] || die "set PSST_NOTE=\"what changed\" (one sentence for dist/LATEST.md)"
 [ -d "$IN_DIR" ] || die "input directory $IN_DIR not found"
 
@@ -143,12 +144,14 @@ while IFS= read -r -d '' apk; do
   [ -n "$b" ] && [ "$b" -gt 0 ] || die "$apk: versionName '$version' has no build number (local build without PSST_BUILD_NUMBER?)"
   [ -z "${BUILD:-}" ] || [ "$BUILD-$DATE" = "$b-$d" ] || die "mixed builds in $IN_DIR ($BUILD-$DATE vs $b-$d)"
   BUILD="$b"; DATE="$d"
-  # D119: the app id decides the channel — psst lab must never replace psst on a phone, nor psst go out as a test
+  # D120: app id is always psst; the versionName marker decides the channel — a test build ("-test") never goes to
+  # the stable channel / Google Play, a release build never to the test channel
   pkg="$("$AAPT2" dump packagename "$apk" 2>/dev/null)"
-  [ "$pkg" = "$WANT_PKG" ] || die "$apk is '$pkg', channel $CHANNEL needs '$WANT_PKG'"
-  if [ "$CHANNEL" = test ]; then
-    "$AAPT2" dump badging "$apk" 2>/dev/null | grep -q "^application-label:'psst lab'" || die "$apk: psst lab must be named 'psst lab'"
-  fi
+  [ "$pkg" = "$WANT_PKG" ] || die "$apk is '$pkg', psst builds must be '$WANT_PKG'"
+  case "$version" in
+    *-test*) [ "$CHANNEL" != stable ] || die "$apk is a test build (versionName '$version') — not for the stable channel / Google Play" ;;
+    *) [ "$CHANNEL" != test ] || die "$apk has no test marker in versionName '$version' (needs '-test', D120)" ;;
+  esac
   abi="$(echo "$base" | sed -E 's/^app-[a-z]+-(.*)-release-unsigned$/\1/')"
   case "$abi" in arm64-v8a) abi=arm64;; armeabi-v7a) abi=armv7;; esac
   out="$OUT_DIR/$PREFIX-$DATE-b$BUILD-${abi}.apk"

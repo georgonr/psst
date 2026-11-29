@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "dist"
 STATE = DIST / "latest.json"
-ORDER = ["android", "lab-android", "ios", "windows", "macos", "web"]
+ORDER = ["android", "test-android", "ios", "windows", "macos", "web"]
 
 
 def sha256(p: Path) -> str:
@@ -109,12 +109,12 @@ def main():
     # tracked copy for the CI check of the download page (scripts/release/check-download-page.py, D59)
     (ROOT / "release").mkdir(exist_ok=True)
     # D110: merge only this platform — a fresh local dist/ (another machine) must not drop the other platforms' entries
-    # D119: psst lab for Android (platform "lab-android", files psst-lab-android-…) is the test channel →
-    # release/latest-test.json, key "android"; check-download-page.py compares it with the page's latest-test.json
-    test = a.platform.startswith("lab-")
+    # D119/D120: test builds of psst for Android (platform "test-android", files psst-test-android-…) are the test
+    # channel → release/latest-test.json, key "android"; check-download-page.py compares it with the page
+    test = a.platform.startswith("test-")
     tracked_path = ROOT / "release" / ("latest-test.json" if test else "latest.json")
     tracked = json.loads(tracked_path.read_text()) if tracked_path.exists() else {}
-    tracked[a.platform.removeprefix("lab-") if test else a.platform] = state[a.platform]
+    tracked[a.platform.removeprefix("test-") if test else a.platform] = state[a.platform]
     tracked_path.write_text(json.dumps(tracked, indent=1, ensure_ascii=False) + "\n")
     # SHA256SUMS covers every current file in the directory
     sums = []
