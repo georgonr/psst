@@ -1,0 +1,1477 @@
+{
+  "conventions" : {
+    "accept" : "ios_result = what the iOS parser returns for `input` (null = not a psst object → render the standard event / ignore)",
+    "app_name" : "{app} in texts = CFBundleDisplayName: \"psst\" in production, \"psst lab\" in the lab",
+    "body" : "fallback `body` strings that come from Localizable.strings are localized (this file: the packages' English base strings, dates in sk_SK/UTC where noted; Slovak wording is in the sk.lproj files); compare structure, not localized text",
+    "content" : "exact JSON the iOS codec produces (compare as parsed JSON, key order irrelevant) unless the vector's note says ILLUSTRATIVE or NOT codec output",
+    "state_key" : "all psst state events use state_key \"\""
+  },
+  "features" : [
+    {
+      "accept" : [
+        {
+          "id" : "channel_state_ok",
+          "input" : {
+            "discussion_room" : "!d:psst.pro",
+            "extra" : 1,
+            "version" : 1,
+            "via" : [
+              "psst.pro"
+            ]
+          },
+          "ios_result" : {
+            "discussion_room" : "!d:psst.pro",
+            "version" : 1,
+            "via" : [
+              "psst.pro"
+            ]
+          }
+        },
+        {
+          "id" : "channel_state_empty_removed",
+          "input" : {
+
+          },
+          "ios_result" : null,
+          "note" : "empty content = not a channel"
+        },
+        {
+          "id" : "channel_state_bad_discussion_id",
+          "input" : {
+            "discussion_room" : "d",
+            "version" : 1
+          },
+          "ios_result" : {
+            "version" : 1
+          }
+        },
+        {
+          "id" : "discussion_state_missing_channel",
+          "input" : {
+            "version" : 1
+          },
+          "ios_result" : null
+        },
+        {
+          "id" : "anchor_ref_ok",
+          "input" : {
+            "body" : "…",
+            "eu.macet.psst.channel_post" : {
+              "event_id" : "$p",
+              "room_id" : "!c:psst.pro"
+            },
+            "msgtype" : "m.text"
+          },
+          "ios_result" : {
+            "event_id" : "$p",
+            "room_id" : "!c:psst.pro"
+          }
+        },
+        {
+          "id" : "anchor_ref_malformed",
+          "input" : {
+            "body" : "x",
+            "eu.macet.psst.channel_post" : {
+              "event_id" : "p",
+              "room_id" : "c"
+            },
+            "msgtype" : "m.text"
+          },
+          "ios_result" : null,
+          "note" : "null = plain message, render body"
+        }
+      ],
+      "feature" : 1,
+      "name" : "channels (+ linked encrypted discussion room, comments)",
+      "vectors" : [
+        {
+          "content" : {
+            "discussion_room" : "!discussion:psst.pro",
+            "version" : 1,
+            "via" : [
+              "psst.pro"
+            ]
+          },
+          "id" : "channel_state",
+          "kind" : "state",
+          "note" : "in the channel room",
+          "state_key" : "",
+          "type" : "eu.macet.psst.channel"
+        },
+        {
+          "content" : {
+            "channel_room" : "!channel:psst.pro",
+            "version" : 1,
+            "via" : [
+              "psst.pro"
+            ]
+          },
+          "id" : "channel_discussion_state",
+          "kind" : "state",
+          "note" : "in the discussion room",
+          "state_key" : "",
+          "type" : "eu.macet.psst.channel_discussion"
+        },
+        {
+          "content" : {
+            "encrypted" : true,
+            "history_visibility" : "shared",
+            "join_rule" : "public",
+            "name" : "Novinky Bratislava",
+            "power_level_content_override" : {
+              "ban" : 50,
+              "events" : {
+                "m.call.member" : 100,
+                "m.reaction" : 50,
+                "m.room.encrypted" : 50,
+                "m.room.message" : 50,
+                "org.matrix.msc3401.call.member" : 100
+              },
+              "events_default" : 50,
+              "invite" : 0,
+              "kick" : 50,
+              "redact" : 50,
+              "state_default" : 50,
+              "users_default" : 0
+            },
+            "preset" : "public_chat",
+            "room_alias_name" : "novinky-bratislava",
+            "topic" : "Správy z mesta"
+          },
+          "id" : "channel_room_create",
+          "kind" : "create_room",
+          "note" : "SDK-independent spec (PsstRoomCreationSpec); always encrypted (m.room.encryption in initial_state); creator gets 100",
+          "type" : "createRoom"
+        },
+        {
+          "content" : {
+            "encrypted" : true,
+            "history_visibility" : "shared",
+            "join_rule" : {
+              "allow" : [
+                {
+                  "room_id" : "!channel:psst.pro",
+                  "type" : "m.room_membership"
+                }
+              ],
+              "join_rule" : "restricted"
+            },
+            "name" : "Novinky Bratislava – discussion",
+            "power_level_content_override" : {
+              "events" : {
+                "m.call.member" : 100,
+                "org.matrix.msc3401.call.member" : 100
+              },
+              "events_default" : 0,
+              "invite" : 50,
+              "state_default" : 50,
+              "users_default" : 0
+            },
+            "preset" : "private_chat",
+            "room_alias_name" : null,
+            "topic" : "Comments on the posts of the channel Novinky Bratislava"
+          },
+          "id" : "discussion_room_create",
+          "kind" : "create_room",
+          "note" : "name/topic are localized (sk here)",
+          "type" : "createRoom"
+        },
+        {
+          "content" : {
+            "body" : "💬 Comments on a post in Novinky Bratislava: “Dnes o 18:00 otvárame novú knižnicu na Obchodnej ulici.”\nhttps://psst.pro/r/!channel:psst.pro/$post1?via=psst.pro",
+            "eu.macet.psst.channel_post" : {
+              "event_id" : "$post1",
+              "room_id" : "!channel:psst.pro"
+            },
+            "msgtype" : "m.text"
+          },
+          "id" : "anchor_message",
+          "kind" : "message",
+          "note" : "sent into the DISCUSSION room by the first commenter/reactor; body localized; earliest anchor wins (then smaller event ID)",
+          "type" : "m.room.message"
+        },
+        {
+          "content" : {
+            "body" : "Super, prídem!",
+            "m.relates_to" : {
+              "event_id" : "$anchor1",
+              "is_falling_back" : true,
+              "m.in_reply_to" : {
+                "event_id" : "$comment0"
+              },
+              "rel_type" : "m.thread"
+            },
+            "msgtype" : "m.text"
+          },
+          "id" : "comment",
+          "kind" : "message",
+          "note" : "standard thread reply to the anchor",
+          "type" : "m.room.message"
+        },
+        {
+          "content" : {
+            "body" : "Prvý komentár",
+            "m.relates_to" : {
+              "event_id" : "$anchor1",
+              "is_falling_back" : true,
+              "m.in_reply_to" : {
+                "event_id" : "$anchor1"
+              },
+              "rel_type" : "m.thread"
+            },
+            "msgtype" : "m.text"
+          },
+          "id" : "comment_first",
+          "kind" : "message",
+          "type" : "m.room.message"
+        },
+        {
+          "content" : {
+            "m.relates_to" : {
+              "event_id" : "$anchor1",
+              "key" : "👍",
+              "rel_type" : "m.annotation"
+            }
+          },
+          "id" : "reaction",
+          "kind" : "message",
+          "type" : "m.reaction"
+        },
+        {
+          "content" : "https://psst.pro/r/%23novinky-bratislava:psst.pro",
+          "id" : "invite_link_alias",
+          "kind" : "link",
+          "type" : "text"
+        },
+        {
+          "content" : "https://psst.pro/r/!channel:psst.pro?via=psst.pro",
+          "id" : "invite_link_id",
+          "kind" : "link",
+          "type" : "text"
+        }
+      ]
+    },
+    {
+      "accept" : [
+        {
+          "id" : "topics_state_garbage",
+          "input" : {
+            "closed" : [
+              "x",
+              5,
+              "$a"
+            ],
+            "enabled" : "yes"
+          },
+          "ios_result" : {
+            "closed" : [
+              "$a"
+            ],
+            "enabled" : false
+          }
+        },
+        {
+          "id" : "topic_parse_root",
+          "input" : {
+            "content" : {
+              "body" : "📌 Výlet",
+              "eu.macet.psst.topic" : {
+                "closed" : false,
+                "title" : "Výlet"
+              },
+              "msgtype" : "m.text"
+            },
+            "type" : "m.room.message"
+          },
+          "ios_result" : {
+            "closed" : false,
+            "title" : "Výlet"
+          }
+        },
+        {
+          "id" : "topic_parse_with_edit",
+          "input" : {
+            "latest_edit" : {
+              "content" : {
+                "body" : "* 🔒 Výlet v sobotu",
+                "m.new_content" : {
+                  "body" : "🔒 Výlet v sobotu",
+                  "eu.macet.psst.topic" : {
+                    "closed" : true,
+                    "title" : "Výlet v sobotu"
+                  },
+                  "msgtype" : "m.text"
+                },
+                "m.relates_to" : {
+                  "event_id" : "$topicroot1",
+                  "rel_type" : "m.replace"
+                },
+                "msgtype" : "m.text"
+              },
+              "type" : "m.room.message"
+            },
+            "original" : {
+              "content" : {
+                "body" : "📌 Výlet",
+                "eu.macet.psst.topic" : {
+                  "closed" : false,
+                  "title" : "Výlet"
+                },
+                "msgtype" : "m.text"
+              },
+              "type" : "m.room.message"
+            }
+          },
+          "ios_result" : {
+            "closed" : true,
+            "title" : "Výlet v sobotu"
+          }
+        },
+        {
+          "id" : "topic_parse_not_topic",
+          "input" : {
+            "content" : {
+              "body" : "hi",
+              "msgtype" : "m.text"
+            }
+          },
+          "ios_result" : null
+        },
+        {
+          "id" : "topic_parse_blank_title",
+          "input" : {
+            "content" : {
+              "body" : "📌 ",
+              "eu.macet.psst.topic" : {
+                "title" : "  "
+              },
+              "msgtype" : "m.text"
+            }
+          },
+          "ios_result" : null
+        }
+      ],
+      "feature" : 2,
+      "name" : "topics as tabs (threads)",
+      "vectors" : [
+        {
+          "content" : {
+            "closed" : [
+              "$closedroot"
+            ],
+            "enabled" : true
+          },
+          "id" : "topics_state",
+          "kind" : "state",
+          "note" : "group room; only admins (state_default) change it; closed = root event IDs closed by an admin",
+          "state_key" : "",
+          "type" : "eu.macet.psst.topics"
+        },
+        {
+          "content" : {
+            "enabled" : false
+          },
+          "id" : "topics_state_off",
+          "kind" : "state",
+          "state_key" : "",
+          "type" : "eu.macet.psst.topics"
+        },
+        {
+          "content" : {
+            "body" : "📌 Výlet",
+            "eu.macet.psst.topic" : {
+              "closed" : false,
+              "title" : "Výlet"
+            },
+            "msgtype" : "m.text"
+          },
+          "id" : "topic_root",
+          "kind" : "message",
+          "type" : "m.room.message"
+        },
+        {
+          "content" : {
+            "body" : "* 🔒 Výlet v sobotu",
+            "m.new_content" : {
+              "body" : "🔒 Výlet v sobotu",
+              "eu.macet.psst.topic" : {
+                "closed" : true,
+                "title" : "Výlet v sobotu"
+              },
+              "msgtype" : "m.text"
+            },
+            "m.relates_to" : {
+              "event_id" : "$topicroot1",
+              "rel_type" : "m.replace"
+            },
+            "msgtype" : "m.text"
+          },
+          "id" : "topic_edit_rename_close",
+          "kind" : "message",
+          "note" : "author renames/closes with m.replace; reopen = closed:false + 📌",
+          "type" : "m.room.message"
+        },
+        {
+          "content" : {
+            "body" : "Idem aj ja",
+            "m.relates_to" : {
+              "event_id" : "$topicroot1",
+              "is_falling_back" : true,
+              "m.in_reply_to" : {
+                "event_id" : "$topicroot1"
+              },
+              "rel_type" : "m.thread"
+            },
+            "msgtype" : "m.text"
+          },
+          "id" : "topic_reply",
+          "kind" : "message",
+          "note" : "NOT codec output: replies are ordinary Element X thread replies sent by the SDK",
+          "type" : "m.room.message"
+        }
+      ]
+    },
+    {
+      "accept" : [
+        {
+          "id" : "round_marker",
+          "input" : {
+            "content" : {
+              "body" : "a.mp4",
+              "eu.macet.psst.round_video" : true,
+              "msgtype" : "m.video"
+            }
+          },
+          "ios_result" : true
+        },
+        {
+          "id" : "round_msc4546_stable",
+          "input" : {
+            "body" : "a.mp4",
+            "info" : {
+              "circle" : true
+            },
+            "msgtype" : "m.video"
+          },
+          "ios_result" : true
+        },
+        {
+          "id" : "round_msc4546_unstable",
+          "input" : {
+            "body" : "a.mp4",
+            "info" : {
+              "org.matrix.msc4546.circle" : true
+            },
+            "msgtype" : "m.video"
+          },
+          "ios_result" : true
+        },
+        {
+          "id" : "round_marker_not_bool",
+          "input" : {
+            "body" : "a.mp4",
+            "eu.macet.psst.round_video" : "yes",
+            "msgtype" : "m.video"
+          },
+          "ios_result" : false,
+          "note" : "false = render as a normal (square) video"
+        }
+      ],
+      "feature" : 3,
+      "name" : "round video messages + voice message trimming",
+      "vectors" : [
+        {
+          "content" : {
+            "eu.macet.psst.round_video" : true
+          },
+          "id" : "round_video_extra_content",
+          "kind" : "message_extra",
+          "note" : "exact codec output: merged into the SDK-built m.video content (UploadParameters.extraContentJson)",
+          "type" : "m.room.message"
+        },
+        {
+          "content" : {
+            "body" : "psst-round-video-20251129-070640.mp4",
+            "eu.macet.psst.round_video" : true,
+            "file" : {
+              "hashes" : {
+                "sha256" : "…"
+              },
+              "iv" : "…",
+              "key" : {
+                "alg" : "A256CTR",
+                "ext" : true,
+                "k" : "…",
+                "key_ops" : [
+                  "encrypt",
+                  "decrypt"
+                ],
+                "kty" : "oct"
+              },
+              "url" : "mxc://psst.pro/VIDEO",
+              "v" : "v2"
+            },
+            "filename" : "psst-round-video-20251129-070640.mp4",
+            "info" : {
+              "circle" : true,
+              "duration" : 7400,
+              "h" : 384,
+              "mimetype" : "video/mp4",
+              "size" : 912345,
+              "thumbnail_file" : {
+                "…" : "encrypted like file",
+                "url" : "mxc://psst.pro/THUMB"
+              },
+              "thumbnail_info" : {
+                "h" : 384,
+                "mimetype" : "image/jpeg",
+                "size" : 12000,
+                "w" : 384
+              },
+              "w" : 384
+            },
+            "msgtype" : "m.video"
+          },
+          "id" : "round_video_example",
+          "kind" : "message",
+          "note" : "ILLUSTRATIVE (built by the Rust SDK sendVideo with VideoInfo.circle=true): square 384x384 H.264+AAC mono MP4 ≤ 60 s, encrypted file + encrypted JPEG thumbnail; the SDK's serialisation of VideoInfo.circle may be `circle` or `org.matrix.msc4546.circle` inside info — receivers must accept both and the top-level psst marker; body = file name psst-round-video-yyyyMMdd-HHmmss.mp4 (iOS also treats that file-name prefix as a fallback marker)",
+          "type" : "m.room.message"
+        },
+        {
+          "content" : {
+            "body" : "Voice message.ogg",
+            "file" : {
+              "…" : "encrypted",
+              "url" : "mxc://…"
+            },
+            "info" : {
+              "duration" : 4200,
+              "mimetype" : "audio/ogg"
+            },
+            "msgtype" : "m.audio",
+            "org.matrix.msc1767.audio" : {
+              "duration" : 4200,
+              "waveform" : [
+                0,
+                512,
+                1024
+              ]
+            },
+            "org.matrix.msc3245.voice" : {
+
+            }
+          },
+          "id" : "voice_trim",
+          "kind" : "message",
+          "note" : "ILLUSTRATIVE: trimming happens before sending; the event is the unchanged Element X voice message (duration/waveform of the trimmed copy). Nothing new on the wire.",
+          "type" : "m.room.message"
+        }
+      ]
+    },
+    {
+      "accept" : [
+        {
+          "id" : "checklist_roundtrip",
+          "input" : {
+            "body" : "📋 Nákup\n☐ Mlieko\n☐ Chlieb <celozrnný>",
+            "eu.macet.psst.checklist" : {
+              "allow_others_to_add" : true,
+              "id" : "a1b2c3d4e5f6",
+              "items" : [
+                {
+                  "id" : "i1",
+                  "text" : "Mlieko"
+                },
+                {
+                  "id" : "i2",
+                  "text" : "Chlieb <celozrnný>"
+                }
+              ],
+              "title" : "Nákup"
+            },
+            "format" : "org.matrix.custom.html",
+            "formatted_body" : "<p><strong>📋 Nákup</strong></p><ul><li>☐ Mlieko</li><li>☐ Chlieb &lt;celozrnný&gt;</li></ul>",
+            "msgtype" : "m.text"
+          },
+          "ios_result" : {
+            "allow_others_to_add" : true,
+            "id" : "a1b2c3d4e5f6",
+            "items" : [
+              {
+                "id" : "i1",
+                "text" : "Mlieko"
+              },
+              {
+                "id" : "i2",
+                "text" : "Chlieb <celozrnný>"
+              }
+            ],
+            "title" : "Nákup"
+          }
+        },
+        {
+          "id" : "checklist_dupes_and_blank",
+          "input" : {
+            "body" : "☐ a",
+            "eu.macet.psst.checklist" : {
+              "id" : "x",
+              "items" : [
+                {
+                  "id" : "1",
+                  "text" : " A "
+                },
+                {
+                  "id" : "2",
+                  "text" : "a"
+                },
+                {
+                  "id" : "3",
+                  "text" : ""
+                }
+              ]
+            },
+            "msgtype" : "m.text"
+          },
+          "ios_result" : {
+            "allow_others_to_add" : false,
+            "id" : "x",
+            "items" : [
+              {
+                "id" : "1",
+                "text" : "A"
+              }
+            ],
+            "title" : ""
+          },
+          "note" : "items trimmed, case-insensitive dupes and empty dropped; missing title = \"\", missing allow_others_to_add = false"
+        },
+        {
+          "id" : "checklist_no_items",
+          "input" : {
+            "body" : "x",
+            "eu.macet.psst.checklist" : {
+              "id" : "x",
+              "items" : [
+
+              ]
+            },
+            "msgtype" : "m.text"
+          },
+          "ios_result" : null,
+          "note" : "null = render body"
+        },
+        {
+          "id" : "checklist_missing_id",
+          "input" : {
+            "body" : "x",
+            "eu.macet.psst.checklist" : {
+              "items" : [
+                {
+                  "id" : "1",
+                  "text" : "a"
+                }
+              ]
+            },
+            "msgtype" : "m.text"
+          },
+          "ios_result" : null
+        }
+      ],
+      "feature" : 4,
+      "name" : "checklists",
+      "vectors" : [
+        {
+          "content" : {
+            "body" : "📋 Nákup\n☐ Mlieko\n☐ Chlieb <celozrnný>",
+            "eu.macet.psst.checklist" : {
+              "allow_others_to_add" : true,
+              "id" : "a1b2c3d4e5f6",
+              "items" : [
+                {
+                  "id" : "i1",
+                  "text" : "Mlieko"
+                },
+                {
+                  "id" : "i2",
+                  "text" : "Chlieb <celozrnný>"
+                }
+              ],
+              "title" : "Nákup"
+            },
+            "format" : "org.matrix.custom.html",
+            "formatted_body" : "<p><strong>📋 Nákup</strong></p><ul><li>☐ Mlieko</li><li>☐ Chlieb &lt;celozrnný&gt;</li></ul>",
+            "msgtype" : "m.text"
+          },
+          "id" : "checklist_message",
+          "kind" : "message",
+          "note" : "ids are random 12 hex chars when created (PsstChecklist.newID)",
+          "type" : "m.room.message"
+        },
+        {
+          "content" : {
+            "m.relates_to" : {
+              "event_id" : "$checklist",
+              "key" : "✅ Mlieko",
+              "rel_type" : "m.annotation"
+            }
+          },
+          "id" : "tick_reaction",
+          "kind" : "message",
+          "note" : "tick = reaction key '✅ ' + item text; untick = redact own reaction; item done if anyone ticked",
+          "type" : "m.reaction"
+        },
+        {
+          "content" : {
+            "m.relates_to" : {
+              "event_id" : "$checklist",
+              "key" : "➕ Maslo",
+              "rel_type" : "m.annotation"
+            }
+          },
+          "id" : "add_reaction",
+          "kind" : "message",
+          "note" : "add item = reaction '➕ ' + text; counted from the author always, from others only when allow_others_to_add",
+          "type" : "m.reaction"
+        }
+      ]
+    },
+    {
+      "accept" : [
+        {
+          "id" : "versions_supports",
+          "input" : {
+            "unstable_features" : {
+              "org.matrix.msc4140" : true
+            }
+          },
+          "ios_result" : true
+        },
+        {
+          "id" : "list_parse",
+          "input" : {
+            "delayed_events" : [
+              {
+                "delay" : 60000,
+                "delay_id" : "d1",
+                "room_id" : "!r:psst.pro",
+                "running_since" : 1764400000000,
+                "type" : "m.room.message"
+              },
+              {
+                "room_id" : "!x"
+              }
+            ],
+            "next_batch" : "n2"
+          },
+          "ios_result" : {
+            "events" : [
+              {
+                "delay" : 60000,
+                "delay_id" : "d1",
+                "room_id" : "!r:psst.pro",
+                "running_since" : 1764400000000,
+                "type" : "m.room.message"
+              }
+            ],
+            "next_batch" : "n2"
+          },
+          "note" : "entries without delay_id are skipped; the later MSC shape uses `scheduled` instead of `delayed_events`"
+        }
+      ],
+      "feature" : 5,
+      "name" : "scheduled and repeating messages",
+      "vectors" : [
+        {
+          "content" : {
+            "authorization" : "Bearer TOKEN",
+            "body" : {
+              "body" : "Pripomienka: porada o 10:00",
+              "msgtype" : "m.text"
+            },
+            "method" : "PUT",
+            "url" : "https://chat.psst.pro/_matrix/client/v3/rooms/!plain:psst.pro/send/m.room.message/psst-sched-TXN?org.matrix.msc4140.delay=3600000"
+          },
+          "id" : "delayed_send_unencrypted_room",
+          "kind" : "http",
+          "note" : "ONLY unencrypted rooms (server sees content anyway). Response {\"delay_id\":\"…\"}. Repeating: keep the next 10 occurrences on the server, top up. Max delay 365 d.",
+          "type" : "MSC4140"
+        },
+        {
+          "content" : {
+            "authorization" : "Bearer TOKEN",
+            "body" : {
+              "action" : "cancel"
+            },
+            "method" : "POST",
+            "url" : "https://chat.psst.pro/_matrix/client/unstable/org.matrix.msc4140/delayed_events/syd_abc"
+          },
+          "id" : "delayed_cancel",
+          "kind" : "http",
+          "type" : "MSC4140"
+        },
+        {
+          "content" : {
+            "authorization" : "Bearer TOKEN",
+            "body" : null,
+            "method" : "GET",
+            "url" : "https://chat.psst.pro/_matrix/client/unstable/org.matrix.msc4140/delayed_events"
+          },
+          "id" : "delayed_list",
+          "kind" : "http",
+          "type" : "MSC4140"
+        },
+        {
+          "content" : {
+            "body" : "Pripomienka",
+            "msgtype" : "m.text"
+          },
+          "id" : "device_mode_encrypted_room",
+          "kind" : "message",
+          "note" : "encrypted rooms: text stays on the device (protected file), sent through the normal E2EE path when due — a plain m.text, nothing psst-specific on the wire",
+          "type" : "m.room.message"
+        },
+        {
+          "content" : [
+            "2026-01-31T09:00:00+01:00",
+            "2026-02-28T09:00:00+01:00",
+            "2026-03-31T09:00:00+02:00",
+            "2026-04-30T09:00:00+02:00"
+          ],
+          "id" : "monthly_occurrences_from_jan31",
+          "kind" : "math",
+          "note" : "always computed from the anchor: 31st clamps to the month's last day, then back to 31",
+          "type" : "ScheduleMath"
+        },
+        {
+          "content" : [
+            "2026-03-28T09:00:00+01:00",
+            "2026-03-29T09:00:00+02:00",
+            "2026-03-30T09:00:00+02:00",
+            "2026-03-31T09:00:00+02:00"
+          ],
+          "id" : "daily_occurrences_over_dst",
+          "kind" : "math",
+          "note" : "daily keeps local wall-clock time across DST (Europe/Bratislava, 2026-03-29)",
+          "type" : "ScheduleMath"
+        }
+      ]
+    },
+    {
+      "accept" : [
+        {
+          "id" : "saved_pointer_no_ts",
+          "input" : {
+            "room_id" : "!s:psst.pro"
+          },
+          "ios_result" : {
+            "created_ts" : 0,
+            "room_id" : "!s:psst.pro",
+            "version" : 1
+          }
+        },
+        {
+          "id" : "saved_pointer_bad_id",
+          "input" : {
+            "created_ts" : 1,
+            "room_id" : "s"
+          },
+          "ios_result" : null
+        },
+        {
+          "id" : "saved_winner",
+          "input" : [
+            {
+              "created_ts" : 5,
+              "room_id" : "!b:psst.pro",
+              "version" : 1
+            },
+            {
+              "created_ts" : 5,
+              "room_id" : "!a:psst.pro",
+              "version" : 1
+            }
+          ],
+          "ios_result" : {
+            "created_ts" : 5,
+            "room_id" : "!a:psst.pro",
+            "version" : 1
+          }
+        }
+      ],
+      "feature" : 6,
+      "name" : "Saved messages",
+      "vectors" : [
+        {
+          "content" : {
+            "created_ts" : 1764400000000,
+            "room_id" : "!saved:psst.pro",
+            "version" : 1
+          },
+          "id" : "saved_pointer",
+          "kind" : "account_data",
+          "note" : "room = personal encrypted room (only me); created on demand; race: oldest created_ts wins, then smaller room ID (0 = oldest)",
+          "type" : "eu.macet.psst.saved_messages"
+        },
+        {
+          "content" : {
+            "body" : "> Kúp chlieb\n> a mlieko\n\n— Bob · Rodina · 29. 11. 2025, 7:06",
+            "eu.macet.psst.saved_from" : {
+              "event_id" : "$orig",
+              "origin_server_ts" : 1764400000000,
+              "room_id" : "!group:psst.pro",
+              "sender" : "@bob:psst.pro"
+            },
+            "format" : "org.matrix.custom.html",
+            "formatted_body" : "<blockquote>Kúp chlieb<br>a mlieko</blockquote><p>— Bob · Rodina · 29. 11. 2025, 7:06</p>",
+            "msgtype" : "m.text"
+          },
+          "id" : "saved_quote",
+          "kind" : "message",
+          "note" : "sent into the Saved room (encrypted); attribution line localized + device locale/time zone (here sk_SK, UTC)",
+          "type" : "m.room.message"
+        },
+        {
+          "content" : {
+            "body" : "↑ Bob · Rodina · 29. 11. 2025, 7:06",
+            "eu.macet.psst.saved_from" : {
+              "event_id" : "$orig",
+              "origin_server_ts" : 1764400000000,
+              "room_id" : "!group:psst.pro",
+              "sender" : "@bob:psst.pro"
+            },
+            "msgtype" : "m.notice"
+          },
+          "id" : "saved_media_attribution",
+          "kind" : "message",
+          "note" : "media are re-sent like a forward (same encrypted file) and followed by this notice",
+          "type" : "m.room.message"
+        }
+      ]
+    },
+    {
+      "accept" : [
+        {
+          "id" : "folders_messy",
+          "input" : {
+            "folders" : [
+              {
+                "id" : "x",
+                "include" : {
+                  "direct" : 1,
+                  "room_ids" : [
+                    "!r:psst.pro",
+                    "!r:psst.pro",
+                    "bad"
+                  ]
+                },
+                "name" : "A",
+                "unknown" : true
+              },
+              {
+                "id" : "x",
+                "name" : "dupe"
+              },
+              {
+                "name" : "no id"
+              }
+            ],
+            "version" : 1
+          },
+          "ios_result" : {
+            "encoded" : {
+              "folders" : [
+                {
+                  "exclude" : {
+                    "muted" : false,
+                    "read" : false,
+                    "room_ids" : [
+
+                    ]
+                  },
+                  "id" : "x",
+                  "include" : {
+                    "channels" : false,
+                    "direct" : true,
+                    "groups" : false,
+                    "room_ids" : [
+                      "!r:psst.pro"
+                    ]
+                  },
+                  "name" : "A"
+                }
+              ],
+              "version" : 1
+            },
+            "read_only" : false
+          },
+          "note" : "dupe/invalid ids dropped, unknown keys ignored, numbers as bools"
+        },
+        {
+          "id" : "folders_newer_version",
+          "input" : {
+            "folders" : [
+
+            ],
+            "version" : 2
+          },
+          "ios_result" : {
+            "encoded" : {
+              "folders" : [
+
+              ],
+              "version" : 2
+            },
+            "read_only" : true
+          },
+          "note" : "shown, never overwritten"
+        },
+        {
+          "id" : "folders_missing",
+          "input" : {
+            "version" : 1
+          },
+          "ios_result" : "error: missingFolders"
+        }
+      ],
+      "feature" : 7,
+      "name" : "folders",
+      "vectors" : [
+        {
+          "content" : {
+            "folders" : [
+              {
+                "emoji" : "💼",
+                "exclude" : {
+                  "muted" : true,
+                  "read" : false,
+                  "room_ids" : [
+                    "!b:psst.pro"
+                  ]
+                },
+                "id" : "6F0A",
+                "include" : {
+                  "channels" : false,
+                  "direct" : false,
+                  "groups" : true,
+                  "room_ids" : [
+                    "!a:psst.pro"
+                  ]
+                },
+                "name" : "Práca"
+              },
+              {
+                "exclude" : {
+                  "muted" : false,
+                  "read" : true,
+                  "room_ids" : [
+
+                  ]
+                },
+                "id" : "7B1C",
+                "include" : {
+                  "channels" : true,
+                  "direct" : true,
+                  "groups" : true,
+                  "room_ids" : [
+
+                  ]
+                },
+                "name" : "Neprečítané"
+              }
+            ],
+            "version" : 1
+          },
+          "id" : "folders",
+          "kind" : "account_data",
+          "note" : "global account data (NOT E2EE): names, rule flags, room IDs only; array order = tab order; last write wins; max 20; newer version = read-only",
+          "type" : "eu.macet.psst.folders"
+        }
+      ]
+    },
+    {
+      "accept" : [
+        {
+          "id" : "nf_number",
+          "input" : {
+            "enabled" : 1
+          },
+          "ios_result" : true
+        },
+        {
+          "id" : "nf_empty",
+          "input" : {
+
+          },
+          "ios_result" : false
+        },
+        {
+          "id" : "nf_string",
+          "input" : {
+            "enabled" : "true"
+          },
+          "ios_result" : false
+        }
+      ],
+      "feature" : 8,
+      "name" : "no forwarding / no saving",
+      "vectors" : [
+        {
+          "content" : {
+            "enabled" : true
+          },
+          "id" : "no_forward_on",
+          "kind" : "state",
+          "note" : "admins (state_default 50); psst apps hide forward, copy, translate, save/share media, copy code, Save to Saved; texts must say it only works in psst apps and doesn't stop screenshots",
+          "state_key" : "",
+          "type" : "eu.macet.psst.no_forward"
+        },
+        {
+          "content" : {
+            "enabled" : false
+          },
+          "id" : "no_forward_off",
+          "kind" : "state",
+          "state_key" : "",
+          "type" : "eu.macet.psst.no_forward"
+        }
+      ]
+    },
+    {
+      "accept" : [
+        {
+          "id" : "commons_parse",
+          "input" : {
+            "query" : {
+              "pages" : {
+                "12" : {
+                  "imageinfo" : [
+                    {
+                      "extmetadata" : {
+                        "Artist" : {
+                          "value" : "<a href=\"x\">Jane</a>"
+                        },
+                        "LicenseShortName" : {
+                          "value" : "CC BY-SA 4.0"
+                        }
+                      },
+                      "height" : 240,
+                      "mime" : "image/gif",
+                      "size" : 123456,
+                      "thumburl" : "https://app.psst.pro/gif/media/wikipedia/commons/thumb/a/ab/Dancing_cat.gif/200px-Dancing_cat.gif",
+                      "url" : "https://upload.wikimedia.org/wikipedia/commons/a/ab/Dancing_cat.gif",
+                      "width" : 320
+                    }
+                  ],
+                  "index" : 2,
+                  "pageid" : 12,
+                  "title" : "File:Dancing cat.gif"
+                },
+                "13" : {
+                  "imageinfo" : [
+                    {
+                      "mime" : "image/gif",
+                      "url" : "https://evil.example/x.gif"
+                    }
+                  ],
+                  "index" : 1,
+                  "pageid" : 13,
+                  "title" : "File:Evil.gif"
+                },
+                "14" : {
+                  "imageinfo" : [
+                    {
+                      "mime" : "image/png",
+                      "url" : "https://upload.wikimedia.org/p.png"
+                    }
+                  ],
+                  "index" : 3,
+                  "pageid" : 14,
+                  "title" : "File:Pic.png"
+                }
+              }
+            }
+          },
+          "ios_result" : [
+            {
+              "artist" : "Jane",
+              "file_name" : "Dancing cat.gif",
+              "height" : 240,
+              "id" : 12,
+              "license" : "CC BY-SA 4.0",
+              "media_url" : "https://app.psst.pro/gif/media/wikipedia/commons/a/ab/Dancing_cat.gif",
+              "size" : 123456,
+              "thumbnail_url" : "https://app.psst.pro/gif/media/wikipedia/commons/thumb/a/ab/Dancing_cat.gif/200px-Dancing_cat.gif",
+              "title" : "File:Dancing cat.gif",
+              "width" : 320
+            }
+          ],
+          "note" : "only image/gif, only URLs on the proxy (upload.wikimedia.org rewritten to https://app.psst.pro/gif/media/…, others dropped), ordered by index, >15 MiB dropped"
+        }
+      ],
+      "feature" : 9,
+      "name" : "GIFs through the psst proxy",
+      "vectors" : [
+        {
+          "content" : {
+            "authorization" : "Bearer TOKEN",
+            "method" : "GET",
+            "url" : "https://app.psst.pro/gif/search?q=ma%C4%8Dka"
+          },
+          "id" : "gif_search_request",
+          "kind" : "http",
+          "note" : "query trimmed; iOS sends no offset (first page only); Bearer = Matrix access token",
+          "type" : "gif-proxy"
+        },
+        {
+          "content" : {
+            "body" : "Dancing cat.gif",
+            "file" : {
+              "…" : "encrypted (EncryptedFile)",
+              "url" : "mxc://…"
+            },
+            "info" : {
+              "h" : 240,
+              "mimetype" : "image/gif",
+              "size" : 123456,
+              "w" : 320
+            },
+            "msgtype" : "m.image"
+          },
+          "id" : "gif_message",
+          "kind" : "message",
+          "note" : "ILLUSTRATIVE (built by the SDK media upload): GIF bytes fetched through the proxy, uploaded encrypted, body = file name",
+          "type" : "m.room.message"
+        }
+      ]
+    },
+    {
+      "accept" : [
+
+      ],
+      "feature" : 10,
+      "name" : "local search",
+      "vectors" : [
+        {
+          "content" : null,
+          "id" : "local_only",
+          "kind" : "none",
+          "note" : "no wire format: SQLite FTS5 on the device (diacritics-insensitive, word prefixes, filters room/sender/photos/files/links); rooms with disappearing messages are not indexed; cleared history removed",
+          "type" : "none"
+        }
+      ]
+    },
+    {
+      "accept" : [
+        {
+          "id" : "marker_string_ts",
+          "input" : {
+            "cleared_before_ts" : "1764400000000"
+          },
+          "ios_result" : {
+            "cleared_before_ts" : 1764400000000,
+            "version" : 1
+          },
+          "note" : "missing version = 1"
+        },
+        {
+          "id" : "marker_float_ts_bad_event",
+          "input" : {
+            "cleared_before_event" : "nope",
+            "cleared_before_ts" : 1764400000000,
+            "version" : 1
+          },
+          "ios_result" : {
+            "cleared_before_ts" : 1764400000000,
+            "version" : 1
+          }
+        },
+        {
+          "id" : "marker_empty_unset",
+          "input" : {
+
+          },
+          "ios_result" : null,
+          "note" : "{} = never cleared / reset"
+        },
+        {
+          "id" : "index_bad_room",
+          "input" : {
+            "rooms" : {
+              "!r:psst.pro" : {
+                "cleared_before_ts" : 2
+              },
+              "x" : {
+                "cleared_before_ts" : 1
+              }
+            },
+            "version" : 1
+          },
+          "ios_result" : {
+            "rooms" : {
+              "!r:psst.pro" : {
+                "cleared_before_ts" : 2,
+                "version" : 1
+              }
+            },
+            "version" : 1
+          }
+        }
+      ],
+      "feature" : 11,
+      "name" : "clear history (only for me / also for the other side)",
+      "vectors" : [
+        {
+          "content" : {
+            "cleared_before_event" : "$last",
+            "cleared_before_ts" : 1764400000000,
+            "version" : 1
+          },
+          "id" : "history_cleared",
+          "kind" : "room_account_data",
+          "note" : "PUT /_matrix/client/v3/user/{userId}/rooms/{roomId}/account_data/eu.macet.psst.history_cleared; hides every event with origin_server_ts <= cleared_before_ts (or that event ID); only moves forward",
+          "type" : "eu.macet.psst.history_cleared"
+        },
+        {
+          "content" : {
+            "rooms" : {
+              "!group:psst.pro" : {
+                "cleared_before_event" : "$last",
+                "cleared_before_ts" : 1764400000000,
+                "version" : 1
+              }
+            },
+            "version" : 1
+          },
+          "id" : "history_cleared_index",
+          "kind" : "account_data",
+          "note" : "global hint for rooms not opened yet (max 400 newest); the room account data is the source of truth",
+          "type" : "eu.macet.psst.history_cleared_index"
+        },
+        {
+          "content" : {
+            "body" : {
+
+            },
+            "method" : "PUT",
+            "url" : "https://chat.psst.pro/_matrix/client/v3/rooms/!group:psst.pro/redact/$event/psst-hc-<uuid>"
+          },
+          "id" : "also_for_other_side",
+          "kind" : "http",
+          "note" : "standard redactions (no reason), batches of 20, wait on 429; others' messages only in 1:1 and only when power levels allow; also writes the marker",
+          "type" : "redact"
+        }
+      ]
+    },
+    {
+      "accept" : [
+        {
+          "id" : "nicknames_plain_strings",
+          "input" : {
+            "body" : "x",
+            "eu.macet.psst.nicknames" : {
+              "names" : {
+                "@bob:psst.pro" : "  Bobík  ",
+                "notauser" : "x"
+              },
+              "updated_ts" : 7,
+              "version" : 1
+            },
+            "msgtype" : "m.notice"
+          },
+          "ios_result" : {
+            "@bob:psst.pro" : {
+              "name" : "Bobík",
+              "ts" : 7
+            }
+          },
+          "note" : "string value = name with updated_ts as time; names trimmed; non-MXID keys dropped"
+        },
+        {
+          "id" : "nicknames_foreign_sender",
+          "input" : {
+            "content" : {
+              "body" : "x",
+              "eu.macet.psst.nicknames" : {
+                "names" : {
+                  "@bob:psst.pro" : "Hacked"
+                },
+                "updated_ts" : 1,
+                "version" : 1
+              },
+              "msgtype" : "m.notice"
+            },
+            "sender" : "@mallory:psst.pro",
+            "type" : "m.room.message"
+          },
+          "ios_result" : null,
+          "note" : "only own events count (null)"
+        },
+        {
+          "id" : "pointer_bad",
+          "input" : {
+            "room_id" : "private"
+          },
+          "ios_result" : null
+        }
+      ],
+      "feature" : 12,
+      "name" : "custom contact names (encrypted, synced across my devices)",
+      "vectors" : [
+        {
+          "content" : {
+            "created_ts" : 1764400000000,
+            "room_id" : "!private:psst.pro",
+            "version" : 1
+          },
+          "id" : "private_store_pointer",
+          "kind" : "account_data",
+          "note" : "only the room ID; race: oldest created_ts wins, then smaller room ID. Recognise and HIDE the room by this ID (never by name).",
+          "type" : "eu.macet.psst.private_store"
+        },
+        {
+          "content" : {
+            "encrypted" : true,
+            "invite" : [
+
+            ],
+            "is_direct" : false,
+            "name" : "psst: private settings",
+            "preset" : "private_chat",
+            "topic" : "Private encrypted room of psst for your own settings (custom contact names). Only you are in it. Please don't leave it, or your other devices lose the names.",
+            "visibility" : "private"
+          },
+          "id" : "private_room_create",
+          "kind" : "create_room",
+          "note" : "name = '{app}: súkromné nastavenia' / '{app}: private settings' with {app} = psst in production (psst lab in the lab). Only me; E2EE from creation. A room with >1 active member or not encrypted is unusable (never send names there).",
+          "type" : "createRoom"
+        },
+        {
+          "content" : {
+            "body" : "psst: private settings (contact names). This encrypted message is meant only for your own devices.",
+            "eu.macet.psst.nicknames" : {
+              "names" : {
+                "@bob:psst.pro" : {
+                  "name" : "Bobo",
+                  "ts" : 1764400000000
+                },
+                "@carol:psst.pro" : {
+                  "ts" : 1764399999000
+                }
+              },
+              "updated_ts" : 1764400000000,
+              "version" : 1
+            },
+            "msgtype" : "m.notice"
+          },
+          "id" : "nicknames_snapshot",
+          "kind" : "message",
+          "note" : "Megolm-encrypted m.notice in the private room; the WHOLE map each time; entry without name = tombstone (restored original name); merge per user by ts (tie: named wins, then larger name)",
+          "type" : "m.room.message"
+        }
+      ]
+    }
+  ],
+  "generated_by" : "psst-ios r/26.12 codecs (Components/Psst*), scratch generator PsstVectors (swift run), strings en (Bundle.module base), app name fallback psst",
+  "name" : "psst L2 cross-platform test vectors",
+  "version" : 1
+}
