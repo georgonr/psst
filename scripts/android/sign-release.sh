@@ -189,6 +189,8 @@ unset PSST_STORE_PASS PSST_KEY_PASS
 [ "${#SIGNED[@]}" -gt 0 ] || die "no *-unsigned.apk or *.aab found in $IN_DIR"
 
 if [ "$PUBLISH" = 1 ]; then
+  # D122: versionName must start with the VERSION of the repo (publish.py and upload-download.sh check it again)
+  python3 "$REPO_ROOT/scripts/release/check_version.py" "${SIGNED[@]}" || die "version does not match VERSION — not published (D122)"
   python3 "$REPO_ROOT/scripts/release/publish.py" "$PLAT" "$BUILD" "$DATE" --note "$PSST_NOTE" "${SIGNED[@]}"
   rmdir "$OUT_DIR" 2>/dev/null || true
   OUT_DIR="$REPO_ROOT/dist/$PLAT"

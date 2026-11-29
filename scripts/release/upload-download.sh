@@ -41,6 +41,9 @@ if [[ "$NAME" == *.apk ]]; then
 fi
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 SHA="$(sha "$FILE")"
+# D122: one version for all platforms — the artifact must carry the version of the VERSION file, else no upload
+python3 "$(dirname "$0")/check_version.py" "$FILE" || die "$NAME does not carry the version of VERSION ($(cat "$(dirname "$0")/../../VERSION"))"
+APP_VERSION="$(python3 "$(dirname "$0")/check_version.py" --print)"
 SSH_OPTS=(-i "$KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o ServerAliveInterval=30)
 if [ -n "$KNOWN" ]; then SSH_OPTS+=(-o UserKnownHostsFile="$KNOWN" -o StrictHostKeyChecking=yes)
 else SSH_OPTS+=(-o StrictHostKeyChecking=accept-new); fi
@@ -48,7 +51,7 @@ NOTE_B64="$(printf '%s' "$NOTE" | base64 | tr -d '\n')"
 
 echo "==> uploading $NAME ($(du -h "$FILE" | cut -f1), sha256 $SHA) to $BASE"
 for i in 1 2 3; do
-  if ssh "${SSH_OPTS[@]}" "psst-dl@$HOST" put "$PLATFORM" "$NAME" "$SHA" "$BUILD" "$DATE" "${NOTE_B64:-}" < "$FILE"; then break; fi
+  if ssh "${SSH_OPTS[@]}" "psst-dl@$HOST" put "$PLATFORM" "$NAME" "$SHA" "$BUILD" "$DATE" "${NOTE_B64:--}" "$APP_VERSION" < "$FILE"; then break; fi
   [ "$i" = 3 ] && die "upload failed"
   echo "upload attempt $i failed, retrying"; sleep 10
 done

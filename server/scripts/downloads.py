@@ -194,6 +194,14 @@ footer{margin-top:28px;color:var(--mut);font-size:14px}a{color:var(--acc)}
 """
 
 
+def shown_version(e):
+    """D122: "26.12.0" is shown as "26.12"; builds uploaded before D122 have no version."""
+    v = e.get("version")
+    if not v:
+        return ""
+    return (v[:-2] if v.endswith(".0") else v) + " · "
+
+
 def file_list(state, build, items):
     """Files of the same build as small links with SHA-256 (D87, D119)."""
     rows = []
@@ -224,7 +232,7 @@ install psst from Google Play.</div>"""
 def android_card(e, state):
     d = e["date"]
     return (f'<section class="card" id="android"><h2>Android</h2>' + store_badge("google-play") + GOOGLE_PLAY_NOTE
-            + f'<div class="meta"><b>Aktuálna verzia · Current version</b>: build <b>b{e["build"]}</b> · '
+            + f'<div class="meta"><b>Aktuálna verzia · Current version</b>: {shown_version(e)}build <b>b{e["build"]}</b> · '
             f'{d[:4]}-{d[4:6]}-{d[6:]} · {human(e["size"])}</div>'
             f'<a class="btn" href="files/{html.escape(e["file"])}" download>Download APK · <span lang="sk">Stiahnuť APK</span></a>'
             f'<div class="meta">{html.escape(e["file"])} (arm64, most phones · <span lang="sk">väčšina telefónov</span>)</div>'
@@ -242,7 +250,7 @@ def test_card(test):
         return (head + '<p class="soon">Zatiaľ žiadna testovacia verzia. · <span lang="en">No test version yet.</span></p>'
                 + TEST_WARN + '</section>')
     d = e["date"]
-    return (head + f'<div class="meta">Testovací build · test build <b>b{e["build"]}</b> · {d[:4]}-{d[4:6]}-{d[6:]} · {human(e["size"])}</div>'
+    return (head + f'<div class="meta">Testovací build · test build {shown_version(e)}<b>b{e["build"]}</b> · {d[:4]}-{d[4:6]}-{d[6:]} · {human(e["size"])}</div>'
             + TEST_WARN
             + f'<a class="btn lab" href="files/{html.escape(e["file"])}" download>Stiahnuť testovaciu verziu (APK) · '
             f'<span lang="en">Download the test version (APK)</span></a>'
@@ -266,7 +274,7 @@ def render(state, test=None):
         d = e["date"]
         cards.append(
             f'<section class="card" id="{key}"><h2>{p["name"]}</h2>'
-            f'<div class="meta">Build <b>b{e["build"]}</b> · {d[:4]}-{d[4:6]}-{d[6:]} · {human(e["size"])}</div>'
+            f'<div class="meta">{"Version " + shown_version(e) if e.get("version") else ""}Build <b>b{e["build"]}</b> · {d[:4]}-{d[4:6]}-{d[6:]} · {human(e["size"])}</div>'
             f'<a class="btn" href="files/{html.escape(e["file"])}" download>Download for {p["name"]}</a>'
             f'<div class="meta">{html.escape(e["file"])}</div>'
             f'<div class="sha" title="SHA-256">SHA-256: {e["sha256"]}</div>'
@@ -331,7 +339,7 @@ def archive_old():
 
 
 # ------------------------------------------------------------------ commands
-def cmd_put(platform, name, sha, build, date, note_b64=""):
+def cmd_put(platform, name, sha, build, date, note_b64="", version=""):
     import base64
     if platform not in PLATFORMS:
         die(f"unknown platform {platform}")
@@ -342,7 +350,10 @@ def cmd_put(platform, name, sha, build, date, note_b64=""):
         die("build/date do not match the file name")
     if not re.fullmatch(r"[0-9a-f]{64}", sha):
         die("sha256 must be 64 hex chars")
-    note = base64.b64decode(note_b64).decode()[:300] if note_b64 else ""
+    note = base64.b64decode(note_b64).decode()[:300] if note_b64 and note_b64 != "-" else ""
+    # D122: one version for all platforms (VERSION file of the repo); the client checked the artifact against it
+    if version and not re.fullmatch(r"\d{2}\.\d{1,2}\.\d+", version):
+        die("version must look like 26.12.0")
     path = state_path(platform)
     state = load(path)
     prev = state.get(platform)
@@ -370,6 +381,7 @@ def cmd_put(platform, name, sha, build, date, note_b64=""):
         if os.path.exists(tmp):
             os.unlink(tmp)
     state[platform] = {"file": name, "sha256": sha, "build": int(build), "date": date, "size": size, "note": note,
+                       **({"version": version} if version else {}),
                        "uploaded": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
     # D119: other files of an older build of the same channel family (e.g. b58 armv7 after b59 arm64) stay listed
     # only while they belong to the current build — render() shows extra files only for the same build number
@@ -398,7 +410,7 @@ def main(argv):
     if not argv:
         die("usage: put|signed|status|render")
     cmd, rest = argv[0], argv[1:]
-    if cmd == "put" and len(rest) in (5, 6):
+    if cmd == "put" and len(rest) in (5, 6, 7):
         cmd_put(*rest)
     elif cmd == "signed" and len(rest) == 3:
         cmd_signed(*rest)

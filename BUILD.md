@@ -19,6 +19,17 @@ gh auth refresh -h github.com -s workflow       # jednorazovo — bez toho GitHu
 ./scripts/make-icons.sh            # python3 (len stdlib); na macOS iconutil pre .icns → assets/generated/
 ```
 
+## Jedna verzia pre všetky platformy (D122)
+
+Súbor **`VERSION`** v koreni repa (napr. `26.12.0`, zobrazuje sa „26.12“) je jediná verzia psst pre iOS
+(`CFBundleShortVersionString` = `MARKETING_VERSION`), Android (versionName `<VERSION>-b<N>+dátum`, testovací
+`<VERSION>-test-b<N>+dátum`; versionCode len rastie), web (`<VERSION>-b<N> (dátum)`), macOS aj Windows desktop
+(`-c.extraMetadata.version`), stránku na stiahnutie a `latest.json`. Číslo buildu `b<N>` má každá platforma vlastné.
+**Verzia sa mení naraz pre všetky platformy:** najprv `VERSION`, potom iOS `project.yml`, Android `Versions.kt`.
+Kontrola `scripts/release/check_version.py` (APK, AAB, IPA, DMG, MSI, web) beží v `publish.py`, `sign-release.sh`,
+`upload-download.sh` (teda pred každým zverejnením na stránke) a v CI `ios-release.yml` — build s inou verziou sa
+nezverejní.
+
 ## Verzovanie artefaktov (D54)
 
 - **Číslo buildu** = poradové číslo behu CI workflowu danej platformy (`github.run_number`): Android = `android.yml`,
@@ -91,7 +102,7 @@ PSST_NOTE="čo sa zmenilo" scripts/release/fetch-web-desktop.sh <run-id> [--rele
 **Bez GitHub Actions (D110, 26.11.2):** web aj podpísaný a notarizovaný macOS build na tomto Macu:
 ```sh
 cd ~/Developer/psst-web && ./scripts/layered.sh && cd apps/web && cp psst/config.json config.json && rm -rf webapp \
-  && VERSION="<verzia>-b<N> (RRRR-MM-DD)" pnpm run build          # web → apps/web/webapp
+  && VERSION="$(cat ~/Developer/psst/VERSION)-b<N> (RRRR-MM-DD)" pnpm run build          # web → apps/web/webapp
 node scripts/psst/check-no-matrix-to.mjs --bundle apps/web/webapp   # brána D111 (v koreni psst-web)
 scripts/desktop/build-mac-local.sh ~/Developer/psst-web <N> <RRRRMMDD>   # → dist/desktop/psst-macos-…-b<N>.{dmg,zip}
 ```

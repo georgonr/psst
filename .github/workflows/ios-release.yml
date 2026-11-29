@@ -261,6 +261,11 @@ jobs:
           cp "$RUNNER_TEMP/export/psst.ipa" "$RUNNER_TEMP/export/psst-ios-$PSST_BUILD_DATE-b$PSST_BUILD_NUMBER.ipa"
           echo "psst iOS build b$PSST_BUILD_NUMBER, $PSST_BUILD_DATE" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Gate — one version for all platforms (D122)
+        run: |
+          python3 psst/scripts/release/check_version.py "$RUNNER_TEMP/export/psst.ipa" > "$RUNNER_TEMP/version-check.txt"; rc=$?
+          cat "$RUNNER_TEMP/version-check.txt" | tee -a "$GITHUB_STEP_SUMMARY"; exit $rc
+
       - name: Gate — IPA must be built with a public Xcode and iOS SDK (D90)
         run: |
           python3 psst/scripts/ios/check-ipa-xcode.py "$RUNNER_TEMP/export/psst.ipa" psst/ci/ios-public-xcode.json | tee -a "$GITHUB_STEP_SUMMARY"

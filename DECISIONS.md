@@ -1572,3 +1572,18 @@ WEB-APK).** Nahrádza voliteľné nahrávanie z D111.
     `LegalInformationScreen` vo vetve 26.12.
   - Texty `appstore-listing/` a `play-listing/` už pripravené (D115), uvedené „od 26.12“.
 - **Verzia:** Android 26.12.0 (`versionMonth` 12, `versionReleaseNumber` 0).
+
+**D122 — Jedna verzia pre všetky platformy, mení sa naraz.** Od 26.12 má každá platforma tú istú verziu
+**26.12.0** (zobrazuje sa „26.12“).
+- **Kde platí:**
+  - iOS `CFBundleShortVersionString`;
+  - Android versionName `26.12.0-b<N>+dátum` (testovací `26.12.0-test-b<N>+…`; versionCode len rastie);
+  - web `26.12.0-b<N> (dátum)` (predtým číslo upstreamu 1.12.35);
+  - macOS a Windows desktop (`-c.extraMetadata.version`, predtým 1.12.35);
+  - stránka na stiahnutie a `latest.json` (pole `version`, na stránke „26.12 · build b<N>“).
+- Číslo buildu má každá platforma vlastné. Zdroj je súbor `VERSION` v koreni repa.
+- **Poistka:** `scripts/release/check_version.py` vyčíta verziu z APK/AAB (versionName), IPA a DMG (Info.plist; na
+  Linuxe cez 7z), MSI (ProductVersion, msitools) a z webu (súbor `version`). Odmietne build s inou verziou v
+  `publish.py`, `sign-release.sh`, `upload-download.sh` (pred každým nahratím na stránku) a v CI (`ios-release.yml`
+  gate, `web-desktop.yml` berie verziu z `VERSION` toho istého commitu a pred nahratím doinštaluje msitools a 7z).
+  Overené: na buildoch 26.11.2 (APK, AAB b59, DMG b40, web b41, IPA b10) kontrola správne zlyhá.

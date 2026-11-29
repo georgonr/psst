@@ -39,7 +39,7 @@ def render(state: dict) -> str:
         e = state[plat]
         d = e["date"]
         out += [f"## {plat}", "",
-                f"- **build b{e['build']}**, {d[:4]}-{d[4:6]}-{d[6:]} (adresár `dist/{e['dir']}/`)",
+                f"- **verzia {e.get('version', '?')}, build b{e['build']}**, {d[:4]}-{d[4:6]}-{d[6:]} (adresár `dist/{e['dir']}/`)",
                 f"- zmena oproti predošlému: {e['note']}", "",
                 "| súbor | SHA-256 |", "|---|---|"]
         out += [f"| `{f['name']}` | `{f['sha256']}` |" for f in e["files"]]
@@ -68,6 +68,14 @@ def main():
             sys.exit(f"missing {f}")
         if not pat.match(f.name):
             sys.exit(f"{f.name} does not match psst-{a.platform}-{a.date}-b{a.build}[-abi].ext")
+
+    # D122: one version for all platforms — every artifact must carry the version of the VERSION file
+    import subprocess
+    checker = ROOT / "scripts" / "release" / "check_version.py"
+    checkable = [str(f) for f in files if f.name.endswith((".apk", ".aab", ".ipa", ".dmg", ".msi", ".tar.gz"))]
+    if checkable and subprocess.run([sys.executable, str(checker), *checkable]).returncode != 0:
+        sys.exit("version check failed (D122) — not published")
+    version = (ROOT / "VERSION").read_text().strip()
 
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     prev = state.get(a.platform)
@@ -104,7 +112,7 @@ def main():
         entries.append({"name": f.name, "sha256": sha256(dest)})
         print(f"published dist/{sub}/{f.name}")
 
-    state[a.platform] = {"build": a.build, "date": a.date, "note": a.note, "dir": sub, "files": entries}
+    state[a.platform] = {"version": version, "build": a.build, "date": a.date, "note": a.note, "dir": sub, "files": entries}
     STATE.write_text(json.dumps(state, indent=1, ensure_ascii=False))
     # tracked copy for the CI check of the download page (scripts/release/check-download-page.py, D59)
     (ROOT / "release").mkdir(exist_ok=True)

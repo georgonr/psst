@@ -54,7 +54,8 @@ jobs:
               run: |
                   # PSST versioning (BUILD.md): build number = run number of this workflow, shared by web + desktop.
                   # Shown in Settings → Help & About (web and desktop) as e.g. "1.12.35-b12 (2026-11-15)".
-                  PKG=$(jq -r .version apps/web/package.json)
+                  # D122: one version for all platforms — from the VERSION file of georgonr/psst, not the upstream package.json
+                  PKG=$(curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/VERSION)
                   # D110: + 2 — builds b39 and b40 were made locally (no GitHub Actions run for 26.11.2), so CI numbers continue above them
                   N=$(( ${{ github.run_number }} + 2 )); D=$(date -u +%Y%m%d)
                   echo "build=$N" >> "$GITHUB_OUTPUT"; echo "date=$D" >> "$GITHUB_OUTPUT"
@@ -235,7 +236,7 @@ jobs:
             # microphone, library validation off), notarizes it with the API key (APPLE_API_*) and staples the ticket.
             - name: Build app
               working-directory: apps/desktop
-              run: pnpm run build --universal --publish never -m dmg zip -c.buildVersion=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuild=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuildDate=${{ needs.web.outputs.date }}
+              run: pnpm run build --universal --publish never -m dmg zip -c.buildVersion=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuild=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuildDate=${{ needs.web.outputs.date }} -c.extraMetadata.version=$(curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/VERSION)
               env:
                   CSC_IDENTITY_AUTO_DISCOVERY: ${{ steps.signing.outputs.signed == 'true' && 'true' || 'false' }}
                   CSC_KEY_PASSWORD: ${{ steps.signing.outputs.signed == 'true' && secrets.PSST_MAC_CERT_PASSWORD || '' }}
@@ -341,7 +342,7 @@ jobs:
 
             - name: Build app (unsigned)
               working-directory: apps/desktop
-              run: pnpm run build --publish never -w squirrel msi -c.buildVersion=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuild=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuildDate=${{ needs.web.outputs.date }}
+              run: pnpm run build --publish never -w squirrel msi -c.buildVersion=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuild=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuildDate=${{ needs.web.outputs.date }} -c.extraMetadata.version=$(curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/VERSION)
               env:
                   VARIANT_PATH: psst/build.json
 
@@ -388,6 +389,8 @@ jobs:
                   [ -n "$KEY" ] || { echo "::error::secret PSST_DL_UPLOAD_KEY missing"; exit 1; }
                   install -m 600 /dev/null "$RUNNER_TEMP/dl_key"; printf '%s\n' "$KEY" > "$RUNNER_TEMP/dl_key"
                   printf '%s\n' "$KNOWN" > "$RUNNER_TEMP/dl_known_hosts"
+            - name: Tools for the version check (D122)
+              run: sudo apt-get install -y -qq msitools p7zip-full >/dev/null
             - name: Upload Windows MSI + macOS DMG and verify over HTTPS
               env:
                   PSST_DL_KEY: ${{ runner.temp }}/dl_key
