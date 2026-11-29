@@ -13,7 +13,8 @@
       leadEvent: "Otvorte odkaz v aplikácii psst. Správu uvidíte, len ak ste v tejto miestnosti.",
       leadBad: "Tento odkaz psst nie je úplný alebo je poškodený. Požiadajte odosielateľa o nový.",
       roomName: "Miestnosť", members: function (n) { return n === 1 ? "1 člen" : (n >= 2 && n <= 4 ? n + " členovia" : n + " členov"); },
-      open: "Otvoriť v psst", ios: "Stiahnuť pre iPhone", android: "Android", web: "Otvoriť na webe",
+      open: "Otvoriť v psst", ios: "Stiahnuť pre iPhone", android: "Stiahnuť z Google Play",
+      apk: "Android bez Google Play (APK)", web: "Otvoriť na webe",
       note: "Odkaz neobsahuje správy. Obsah rozhovorov je šifrovaný medzi zariadeniami.",
       privacy: "Súkromie", terms: "Podmienky", title: "psst — pozvánka na rozhovor"
     },
@@ -24,7 +25,8 @@
       leadEvent: "Open the link in the psst app. You will see the message only if you are in this room.",
       leadBad: "This psst link is incomplete or damaged. Ask the sender for a new one.",
       roomName: "Room", members: function (n) { return n === 1 ? "1 member" : n + " members"; },
-      open: "Open in psst", ios: "Download for iPhone", android: "Android", web: "Open on the web",
+      open: "Open in psst", ios: "Download for iPhone", android: "Get it on Google Play",
+      apk: "Android without Google Play (APK)", web: "Open on the web",
       note: "The link contains no messages. Conversations are encrypted between devices.",
       privacy: "Privacy", terms: "Terms", title: "psst — invitation to chat"
     }
@@ -108,7 +110,7 @@
   var L = lang(), t = T[L], target = parse();
   document.documentElement.lang = L;
   document.title = t.title;
-  text("ios", t.ios); text("android", t.android); text("web", t.web); text("open", t.open);
+  text("ios", t.ios); text("android", t.android); text("apk", t.apk); text("web", t.web); text("open", t.open);
   text("note", t.note); text("privacy", t.privacy); text("terms", t.terms);
 
   if (!target) {
@@ -120,8 +122,9 @@
   var ua = navigator.userAgent || "";
   var isAndroid = /Android/i.test(ua);
   if (isAndroid) {
+    // D118: bez nainštalovanej appky → Google Play (APK zostáva ako tlačidlo „Android bez Google Play“)
     $("open").href = "intent://psst.pro" + canonicalPath(target) + "#Intent;scheme=https;package=eu.macet.psst;S.browser_fallback_url=" +
-      encodeURIComponent("https://app.psst.pro/download/") + ";end";
+      encodeURIComponent("https://play.google.com/store/apps/details?id=eu.macet.psst") + ";end";
   } else {
     $("open").href = matrixUri(target);
   }

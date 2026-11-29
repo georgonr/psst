@@ -1444,3 +1444,34 @@ pribudla kópia mimo servera, bez ktorej by strata servera znamenala stratu vše
 po prvej zhode zavrie rúru, printf dostane SIGPIPE a celá podmienka zlyhá (rovnaká chyba ako v CI psst lab, L2).
 Teraz `grep … >/dev/null` (dočíta vstup). Rovnako pri kontrole logov Sygnalu, kde by tá istá chyba naopak skryla
 skutočnú chybu konfigurácie. Po oprave 9 behov za sebou bez chyby.
+
+**D118 — Odkazy na Google Play a App Store na psst.pro (2026-11-29, dávka WEB-GP).** psst je od 29. 11. 2026 na
+Google Play (`https://play.google.com/store/apps/details?id=eu.macet.psst`) a v App Store
+(`https://apps.apple.com/app/id6836805351`).
+- **Úvodná stránka SK/EN:** pod tlačidlami oficiálne lokalizované odznaky („Stiahnuť na App Store“ / „Download on the
+  App Store“, „Získajte to na Google Play“ / „Get it on Google Play“; alt „Stiahnuť z Google Play“). App Store je prvý
+  (pravidlo Apple pre viac odznakov), čierne verzie. Oba majú viditeľnú výšku 48 px; Google Play je 161 px široký a
+  App Store 144 px (Google: rovnako veľký alebo väčší ako ostatné, min. 28 px, okraj ¼ výšky). PNG od Google majú
+  priehľadný okraj, ten vyrovnávajú záporné okraje v CSS, súbory sa nemenia. Pod nimi je veta o ochranných známkach
+  Apple a Google. V zozname platforiem pribudol iPhone.
+- **Odznaky** sú uložené u nás (`www/assets/badges/`, zdroje v README; CSP bez cudzích domén):
+  - Google: `play.google.com/intl/en_us/badges/static/images/badges/{sk,en}_badge_web_generic.png`;
+  - Apple: `toolbox.marketingtools.apple.com/api/badges/download-on-the-app-store/black/{sk-sk,en-us}`;
+  - pravidlá Google sú dnes na partnermarketinghub.withgoogle.com, stará adresa partnermarketing.google.com
+    neexistuje.
+- **Stránka na stiahnutie** (`scripts/downloads.py`):
+  - iPhone má odznak App Store namiesto „Coming soon“ a je prvá;
+  - Android má odznak Google Play a vetu (EN aj SK), že odporúčaná cesta je Google Play kvôli automatickým
+    aktualizáciám a APK je pre telefóny bez Google Play;
+  - priame stiahnutie APK sa nezmenilo: tlačidlo „Download APK“, ten istý súbor, `latest.json` bajtovo rovnaký;
+  - odznaky sú vložené ako data: (CSP `/download` povoľuje `img-src 'self' data:`).
+- **Náhľad pozvánky `/u/…`, `/r/…`:**
+  - tlačidlo Android = „Stiahnuť z Google Play“ / „Get it on Google Play“;
+  - nové tlačidlo „Android bez Google Play (APK)“ vedie na `download/#android`;
+  - „Otvoriť v psst“ na Androide bez nainštalovanej appky vedie cez intent fallback na Google Play (predtým na
+    stránku s APK).
+- `site.css` a `link.js` majú `?v=118` (assets sa cachujú deň, staré CSS by nové odznaky zobrazilo v plnej veľkosti).
+- Podpis „Powered by GEOTON“ sa nezmenil.
+- **Overené naživo:** 34/34 (desktop, Pixel 7, iPhone 14; SK/EN; poradie a ciele odkazov, načítanie odznakov,
+  pozvánka, intent), stiahnuté APK b58 má SHA-256 `f656f6b4…` rovnaký ako `release/latest.json`, obchody vracajú
+  200, healthcheck OK. Záloha pred zmenou: `server/backups/web-pre-webgp-20261129T1359Z.tgz`.

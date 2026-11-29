@@ -22,6 +22,7 @@ import re
 import shlex
 import sys
 import tempfile
+import base64
 
 ROOT = os.environ.get("PSST_DOWNLOADS", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "downloads"))
 ROOT = os.path.abspath(ROOT)
@@ -65,6 +66,35 @@ def human(n):
     if n >= 1024 * 1024:
         return f"{n / 1024 / 1024:.1f} MB"
     return f"{n / 1024:.0f} KB"
+
+
+# ------------------------------------------------------------------ stores (D118)
+APP_STORE = "https://apps.apple.com/app/id6836805351"
+GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=eu.macet.psst"
+BADGES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "www", "assets", "badges")
+
+
+def badge(name, mime):
+    """Official store badge, unmodified (www/assets/badges/README.md), inlined as data: (CSP of /download allows
+    img-src 'self' data:, the badge files live on the web domain)."""
+    with open(os.path.join(BADGES, name), "rb") as f:
+        return f"data:{mime};base64,{base64.b64encode(f.read()).decode()}"
+
+
+def store_badge(store):
+    if store == "app-store":
+        return (f'<a class="store" href="{APP_STORE}" rel="noopener"><img class="as" src="{badge("app-store-en.svg", "image/svg+xml")}" '
+                'alt="Download on the App Store" width="144" height="48"></a>')
+    return (f'<a class="store" href="{GOOGLE_PLAY}" rel="noopener"><img class="gp" src="{badge("google-play-en.png", "image/png")}" '
+            'alt="Get it on Google Play" width="646" height="250"></a>')
+
+
+GOOGLE_PLAY_NOTE = ('<div class="how"><b>Recommended:</b> install psst from Google Play — it then updates automatically. '
+                    'The APK below is for phones without Google Play.</div>'
+                    '<div class="how" lang="sk"><b>Odporúčame:</b> nainštalujte psst z Google Play – aplikácia sa potom '
+                    'aktualizuje automaticky. Súbor APK nižšie je pre telefóny bez Google Play.</div>')
+TRADEMARKS = ("Apple, the Apple logo and App Store are trademarks of Apple Inc., registered in the U.S. and other "
+              "countries. Google Play and the Google Play logo are trademarks of Google LLC.")
 
 
 # ------------------------------------------------------------------ page
@@ -138,6 +168,10 @@ padding:12px 16px;border-radius:12px}.btn:hover{filter:brightness(1.07)}
 .warn ol{margin:6px 0;padding-left:20px}.warn li{margin:3px 0}
 ul.more{margin:6px 0;padding-left:18px}ul.more li{margin:4px 0}
 footer{margin-top:28px;color:var(--mut);font-size:14px}a{color:var(--acc)}
+.store{display:inline-flex;align-self:flex-start;line-height:0;border-radius:9px}.store img{display:block}
+.store .as{height:48px;width:auto}
+.store .gp{height:71.43px;width:auto;margin:-11.71px}
+.tm{font-size:12px;opacity:.85}
 """
 
 
@@ -164,8 +198,10 @@ def render(state):
         d = e["date"]
         cards.append(
             f'<section class="card" id="{key}"><h2>{p["name"]}</h2>'
-            f'<div class="meta">Build <b>b{e["build"]}</b> · {d[:4]}-{d[4:6]}-{d[6:]} · {human(e["size"])}</div>'
-            f'<a class="btn" href="files/{html.escape(e["file"])}" download>Download for {p["name"]}</a>'
+            + (store_badge("google-play") + GOOGLE_PLAY_NOTE if key == "android" else "")
+            + f'<div class="meta">Build <b>b{e["build"]}</b> · {d[:4]}-{d[4:6]}-{d[6:]} · {human(e["size"])}</div>'
+            f'<a class="btn" href="files/{html.escape(e["file"])}" download>'
+            f'{"Download APK" if key == "android" else "Download for " + p["name"]}</a>'
             f'<div class="meta">{html.escape(e["file"])}</div>'
             f'<div class="sha" title="SHA-256">SHA-256: {e["sha256"]}</div>'
             f'<div class="how">{HOWTO[key]}</div>'
@@ -173,12 +209,13 @@ def render(state):
             + (ANDROID_STEPS if key == "android" else "")
             + (MACOS_UNSIGNED if key == "macos" and not e.get("signed") else "")
             + '</section>')
-    cards.append('<section class="card" id="ios"><h2>iPhone &amp; iPad</h2><p class="soon">Coming soon</p>'
-                 '<div class="how">The iOS app is in TestFlight testing and will come to the App Store.</div></section>')
+    cards.insert(0, '<section class="card" id="ios"><h2>iPhone &amp; iPad</h2>' + store_badge("app-store")
+                 + '<div class="how">Install psst from the App Store; it updates automatically.</div>'
+                 '<div class="how" lang="sk">Nainštalujte psst z App Store; aktualizuje sa automaticky.</div></section>')
     updated = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Download psst</title>
-<meta name="description" content="Download the psst private messenger for Android, Windows and macOS.">
+<meta name="description" content="Download the psst private messenger for iPhone, Android, Windows and macOS.">
 <style>{CSS}</style></head><body><div class="wrap">
 <header>{LOGO}<h1>Download psst</h1></header>
 <p class="lead">Private, end-to-end encrypted messenger. Pick your platform — always the latest version.
@@ -197,7 +234,7 @@ psst moved to a new server and old accounts and messages were not carried over: 
 <footer>Updated {updated} · <a href="latest.json">latest.json</a> ·
 <a href="https://{WEB_DOMAIN}/privacy">Privacy Policy</a> · <a href="https://{WEB_DOMAIN}/terms">Terms</a> ·
 <a href="https://{WEB_DOMAIN}/delete-account">Delete account</a> · <a href="mailto:psst@psst.pro">psst@psst.pro</a> ·
-<a href="https://github.com/georgonr/psst">Source code (AGPL-3.0)</a></footer>
+<a href="https://github.com/georgonr/psst">Source code (AGPL-3.0)</a><br><span class="tm">{TRADEMARKS}</span></footer>
 </div></body></html>"""
 
 

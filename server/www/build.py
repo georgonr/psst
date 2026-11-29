@@ -18,6 +18,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.environ.get("SITE", "https://psst.pro")
 DOWNLOAD = os.environ.get("DOWNLOAD", "https://app.psst.pro/download/")
 LOGIN = os.environ.get("LOGIN", "https://app.psst.pro/")
+# D118: obchody — oficiálne odznaky v assets/badges (README tam), App Store prvý (pravidlá Apple), Google Play rovnako veľký
+APP_STORE = "https://apps.apple.com/app/id6836805351"
+GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=eu.macet.psst"
 
 T = {
     "sk": {
@@ -28,8 +31,13 @@ T = {
         "lead": "Bezpečný komunikátor na správy a hovory, šifrovaný medzi zariadeniami, na vlastnom serveri v EÚ, pre každého od 18 rokov.",
         "dl": "Stiahnuť aplikáciu",
         "login": "Prihlásiť sa",
-        "platforms": "Android · Windows · macOS · web",
+        "platforms": "iPhone · Android · Windows · macOS · web",
         "platforms_label": "Platformy",
+        "stores_label": "Obchody s aplikáciami",
+        "app_store": "Stiahnuť na App Store",
+        "google_play": "Stiahnuť z Google Play",
+        "tm": "Apple, logo Apple a App Store sú ochranné známky spoločnosti Apple Inc. registrované v USA a ďalších krajinách. "
+              "Google Play a logo Google Play sú ochranné známky spoločnosti Google LLC.",
         "legal_label": "Právne informácie",
         "privacy": "Súkromie",
         "terms": "Podmienky",
@@ -42,8 +50,13 @@ T = {
         "lead": "A secure messenger for messages and calls, encrypted between devices, on our own server in the EU, for anyone aged 18 and over.",
         "dl": "Download the app",
         "login": "Sign in",
-        "platforms": "Android · Windows · macOS · web",
+        "platforms": "iPhone · Android · Windows · macOS · web",
         "platforms_label": "Platforms",
+        "stores_label": "App stores",
+        "app_store": "Download on the App Store",
+        "google_play": "Get it on Google Play",
+        "tm": "Apple, the Apple logo and App Store are trademarks of Apple Inc., registered in the U.S. and other countries. "
+              "Google Play and the Google Play logo are trademarks of Google LLC.",
         "legal_label": "Legal",
         "privacy": "Privacy",
         "terms": "Terms",
@@ -85,7 +98,7 @@ def page(t):
 <meta property="og:locale" content="{"sk_SK" if lang == "sk" else "en_US"}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/assets/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/site.css?v=118">
 <script src="/assets/lang.js" defer></script>
 </head>
 <body class="min">
@@ -95,7 +108,9 @@ def page(t):
 <h1>{e(t["h1"])}</h1>
 <p class="lead">{e(t["lead"])}</p>
 <div class="cta"><a class="btn primary" href="{DOWNLOAD}">{e(t["dl"])}</a><a class="btn ghost" href="{LOGIN}">{e(t["login"])}</a></div>
+<div class="stores" role="group" aria-label="{e(t["stores_label"])}"><a href="{APP_STORE}" rel="noopener"><img class="as" src="/assets/badges/app-store-{lang}.svg" alt="{e(t["app_store"])}" width="144" height="48"></a><a href="{GOOGLE_PLAY}" rel="noopener"><img class="gp gp-{lang}" src="/assets/badges/google-play-{lang}.png" width="646" height="250" alt="{e(t["google_play"])}"></a></div>
 <p class="plat" aria-label="{e(t["platforms_label"])}">{e(t["platforms"])}</p>
+<p class="tm">{e(t["tm"])}</p>
 </main>
 <footer>Powered by GEOTON<nav class="legal-links" aria-label="{e(t["legal_label"])}"><a href="/privacy">{e(t["privacy"])}</a><a href="/terms">{e(t["terms"])}</a></nav></footer>
 </body>
@@ -115,7 +130,7 @@ ROOT = '''<!doctype html>
 <link rel="alternate" hreflang="en" href="{SITE}/en/">
 <link rel="alternate" hreflang="x-default" href="{SITE}/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/site.css?v=118">
 <script src="/assets/lang.js"></script>
 </head>
 <body>
@@ -159,7 +174,7 @@ def legal_page(slug):
 <link rel="canonical" href="{SITE}/{slug}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/img/icon-32.png" sizes="32x32" type="image/png">
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/site.css?v=118">
 </head>
 <body class="doc">
 <header class="doc-head"><a class="doc-logo" href="/"><img src="/assets/logo.svg" alt="" width="32" height="32">psst</a>

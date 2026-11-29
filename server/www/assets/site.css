@@ -74,3 +74,12 @@ body.doc{max-width:760px;margin:0 auto;padding:16px 16px 48px;font-size:16px}
 .link .mxid{margin:-4px 0 12px;font-size:15px;overflow-wrap:anywhere}
 .link .mxid:empty{display:none}
 .link [hidden]{display:none}
+/* D118: odznaky obchodov — viditeľná výška 48 px pre oba (Google Play rovnako veľký ako App Store); PNG od Google majú
+   priehľadný okraj (EN 41/250, SK 29/250 výšky), záporný okraj ho vyrovná, súbor sa nemení; medzera ≥ 1/4 výšky */
+.stores{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px 16px;margin:24px 0 0}
+.stores a{display:inline-flex;line-height:0;border-radius:9px}
+.stores img{display:block}
+.stores .as{height:48px;width:auto}
+.stores .gp-en{height:71.43px;width:auto;margin:-11.71px}
+.stores .gp-sk{height:62.5px;width:auto;margin:-7.25px 0}
+.tm{margin:18px auto 0;max-width:560px;color:var(--mut);font-size:11px;line-height:1.5;opacity:.8}
