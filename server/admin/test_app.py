@@ -97,5 +97,84 @@ class Admin(unittest.TestCase):
         self.assertNotIn('"><b>', html)
 
 
+class Reserved(unittest.TestCase):
+    def test_normalize(self):
+        n = app.reserved_normalize
+        self.assertEqual(n("  Jana "), ("jana", None))
+        self.assertEqual(n("@Jana:psst.pro"), ("jana", None))
+        self.assertIsNotNone(n("jána")[1])            # diakritika: MAS by ju aj tak nepustila
+        self.assertIsNotNone(n("12345")[1])
+        self.assertIsNotNone(n("")[1])
+        self.assertIsNotNone(n("x:matrix.org")[1])
+        self.assertIsNotNone(n("a" * 250)[1])
+
+    def test_save_keeps_other_policy_data(self):
+        sent = {}
+
+        async def fake_mas(method, path, **kw):
+            sent.update(method=method, path=path, body=kw.get("json"))
+            return {}
+        orig, app.mas = app.mas, fake_mas
+        try:
+            import asyncio
+            asyncio.run(app.reserved_save({"other": 1, "registration": {"x": True}}, ["b", "a", "a"]))
+        finally:
+            app.mas = orig
+        self.assertEqual(sent["path"], "/policy-data")
+        self.assertEqual(sent["body"], {"data": {"other": 1, "registration": {"x": True, "banned_usernames": {"literals": ["a", "b"]}}}})
+
+    def test_add_refuses_existing_account(self):
+        import asyncio
+        saved = []
+
+        async def load():
+            return {}, ["old"]
+
+        async def save(data, names):
+            saved.append(names)
+
+        async def exists(name):
+            return "aktívny" if name == "jana" else None
+
+        class Req:
+            cookies = {"psst_admin": "sid"}
+            headers = {}
+            client = None
+            url = type("U", (), {"path": "/admin/reserved"})()
+            def __init__(self, name): self.f = {"csrf": "tok", "name": name}
+            async def form(self): return self.f
+        app.SESSIONS["sid"] = {"sub": "-", "user": "t", "created": app.now(), "last": app.now(),
+                               "checked": app.now() + 999, "csrf": "tok"}
+        o = (app.reserved_load, app.reserved_save, app.existing_account, app.audit)
+        app.reserved_load, app.reserved_save, app.existing_account = load, save, exists
+        app.audit = lambda *a, **k: None
+        try:
+            asyncio.run(app.reserved_action(Req("Jana"), True))
+            self.assertEqual(saved, [])
+            self.assertIn("už má účet", app.SESSIONS["sid"]["res_flash"][1])
+            asyncio.run(app.reserved_action(Req("OLD"), True))
+            self.assertEqual(saved, [])                      # už rezervované
+            app.reserved_db = _mem
+            asyncio.run(app.reserved_action(Req("Nova"), True))
+            self.assertEqual(saved, [["old", "nova"]])
+            asyncio.run(app.reserved_action(Req("old"), False))
+            self.assertEqual(saved[-1], [])
+        finally:
+            app.reserved_load, app.reserved_save, app.existing_account, app.audit = o
+
+    def test_section_escapes(self):
+        app.reserved_db = lambda: _mem()
+        h = app.reserved_section(["jana"], "tok", ("err", "<b>x</b>"))
+        self.assertIn('name="name" value="jana"', h)
+        self.assertNotIn("<b>x</b>", h)
+
+
+def _mem():
+    import sqlite3
+    c = sqlite3.connect(":memory:")
+    c.execute("create table reserved_names (name text primary key, by text, at text)")
+    return c
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -1,6 +1,7 @@
 # PSST (D91): MAS 1.29.0 with the psst CAPTCHA patch (server/mas/psst-captcha-hostname.patch):
 #   hCaptcha answers with the registrable parent domain ("psst.pro" for "chat.psst.pro", upstream issue #3549) and
-#   MAS 1.29 compares it strictly → every registration failed. Built with the upstream Dockerfile (same toolchain,
+#   MAS 1.29 compares it strictly → every registration failed. psst2 (D114) adds server/mas/psst-username-reserved.patch:
+#   a reserved (banned) username answers exactly like a taken one. Built with the upstream Dockerfile (same toolchain,
 #   features "docker", debian 13), only the mas-cli binary is exported and published as release "mas-<tag>"
 #   (mas-cli + SHA256); server/mas/Dockerfile puts it into the official image.
 name: MAS build (psst patch)
@@ -10,7 +11,7 @@ on:
     inputs:
       tag:
         description: "release tag suffix, e.g. 1.29.0-psst1"
-        default: "1.29.0-psst1"
+        default: "1.29.0-psst2"
         required: true
 
 permissions:
@@ -25,12 +26,13 @@ jobs:
         with:
           path: psst
           persist-credentials: false
-      - name: MAS v1.29.0 + psst patch
+      - name: MAS v1.29.0 + psst patches
         run: |
           git clone --depth 1 --branch v1.29.0 https://github.com/element-hq/matrix-authentication-service mas
           cd mas
-          git apply --check ../psst/server/mas/psst-captcha-hostname.patch
-          git apply ../psst/server/mas/psst-captcha-hostname.patch
+          for p in psst-captcha-hostname psst-username-reserved; do
+            git apply --check ../psst/server/mas/$p.patch && git apply ../psst/server/mas/$p.patch
+          done
           printf '\nFROM scratch AS psst-binary\nCOPY --from=builder /usr/local/bin/mas-cli /mas-cli\n' >> Dockerfile
       - name: Unit test of the hostname check (standalone rustc)
         run: |
@@ -54,5 +56,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "mas-${{ inputs.tag }}" out/mas-cli out/mas-cli.sha256 -R "$GITHUB_REPOSITORY" \
-            --title "MAS ${{ inputs.tag }} (psst CAPTCHA hostname patch)" --latest=false \
-            --notes "MAS v1.29.0 + server/mas/psst-captcha-hostname.patch (D91). mas-cli for linux/amd64 (debian 13 / distroless). SHA-256 in mas-cli.sha256."
+            --title "MAS ${{ inputs.tag }} (psst patches)" --latest=false \
+            --notes "MAS v1.29.0 + server/mas/psst-captcha-hostname.patch (D91) + psst-username-reserved.patch (D114). mas-cli for linux/amd64 (debian 13 / distroless). SHA-256 in mas-cli.sha256."

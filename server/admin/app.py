@@ -16,6 +16,7 @@ import hashlib
 import html
 import json
 import os
+import re
 import secrets
 import sqlite3
 import time
@@ -583,8 +584,159 @@ async def index(req: Request):
         audit(s["user"], client_ip(req), "reports_load_failed", error=str(e)[:300])
         out.append('<section id="reports"><h2>Nahlásenia</h2><p class="mut">Nahlásenia sa nepodarilo načítať.</p></section>')
     out.append(members_section(await load_directory(), p, s["csrf"]))
+    try:
+        out.append(reserved_section((await reserved_load())[1], s["csrf"], s.pop("res_flash", None)))
+    except Exception as e:  # noqa: BLE001
+        audit(s["user"], client_ip(req), "reserved_load_failed", error=str(e)[:300])
+        out.append('<section id="reserved"><h2>Rezervované mená</h2><p class="mut">Zoznam sa nepodarilo načítať.</p></section>')
     out.append("""<script>function cp(id,b){navigator.clipboard.writeText(document.getElementById(id).innerText).then(()=>{const t=b.innerText;b.innerText='Skopírované';setTimeout(()=>b.innerText=t,1500)})}</script>""")
     return HTMLResponse(page("Správa", "".join(out), s["user"], s["csrf"]))
+
+
+# ------------------------------------------------------------------ rezervované mená (D114)
+# Zoznam je v dynamických dátach politiky MAS (admin API /policy-data, tabuľka policy_data v DB mas): kľúč
+# registration.banned_usernames.literals. MAS ho pridá k statickému zoznamu z config.yaml (polia sa spájajú),
+# prepne politiku hneď pri uložení a prežije reštart (načíta ho pri štarte a kontroluje každú minútu). Registrácia
+# rezervovaného mena dostane v patchnutej MAS (1.29.0-psst2) rovnakú odpoveď ako obsadené meno. Nevzniká žiadny účet,
+# v Synapse sa nič nespáli — po odblokovaní sa dá meno normálne zaregistrovať.
+USERNAME_RE = re.compile(r"^[a-z0-9.=_/+-]+$")   # rovnaké pravidlo ako politika MAS (register.rego)
+_reserved_lock = asyncio.Lock()
+
+
+def reserved_db():
+    c = notes_db()
+    c.execute("create table if not exists reserved_names (name text primary key, by text, at text)")
+    return c
+
+
+async def reserved_load() -> tuple[dict, list[str]]:
+    try:
+        data = (await mas("GET", "/policy-data/latest"))["data"]["attributes"]["data"] or {}
+    except RuntimeError as e:
+        if ": 404 " not in str(e):
+            raise
+        data = {}
+    lit = ((data.get("registration") or {}).get("banned_usernames") or {}).get("literals") or []
+    return data, sorted({str(x) for x in lit})
+
+
+async def reserved_save(data: dict, names: list[str]):
+    data = json.loads(json.dumps(data))          # ostatné kľúče dynamických dát ostávajú
+    data.setdefault("registration", {}).setdefault("banned_usernames", {})["literals"] = sorted(set(names))
+    await mas("POST", "/policy-data", json={"data": data})
+
+
+def reserved_normalize(raw: str) -> tuple[str, str | None]:
+    """Vráti (meno, chyba). Porovnanie bez ohľadu na veľkosť písmen: MAS meno pri registrácii oreže a zmenší."""
+    n = (raw or "").strip().lower()
+    if n.startswith("@"):
+        n = n[1:]
+    if n.endswith(":" + SERVER_NAME):
+        n = n[: -len(SERVER_NAME) - 1]
+    if not n:
+        return n, "Zadajte meno."
+    if not USERNAME_RE.match(n):
+        return n, "Meno môže obsahovať len malé písmená bez diakritiky, číslice a znaky . _ - + / ="
+    if n.isdigit():
+        return n, "Meno musí obsahovať aspoň jeden znak, ktorý nie je číslica."
+    if len(f"@{n}:{SERVER_NAME}") > 255:
+        return n, "Meno je príliš dlhé."
+    return n, None
+
+
+async def existing_account(name: str) -> str | None:
+    """Stav účtu, ak meno už patrí účtu v MAS alebo v Synapse (aj deaktivovanému), inak None."""
+    async with (await mas_pool()).acquire() as c:
+        row = await c.fetchrow("select locked_at, deactivated_at from users where lower(username) = $1", name)
+    if row:
+        return "deaktivovaný" if row["deactivated_at"] else "zablokovaný" if row["locked_at"] else "aktívny"
+    try:
+        await synapse_admin("GET", f"/_synapse/admin/v2/users/{urllib.parse.quote(f'@{name}:{SERVER_NAME}')}")
+        return "existuje v Synapse"
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code == 404:
+            return None
+        raise
+
+
+def reserved_section(names: list[str], csrf: str, flash) -> str:
+    with reserved_db() as db:
+        meta = {n: (by, at) for n, by, at in db.execute("select name, by, at from reserved_names").fetchall()}
+    hidden = f'<input type="hidden" name="csrf" value="{esc(csrf)}">'
+    rows = []
+    for n in names:
+        by, at = meta.get(n, (None, None))
+        rows.append(f'<tr><td data-l="Meno"><b>{esc(n)}</b></td><td data-l="Rezervoval">{esc(by or "—")}</td>'
+                    f'<td data-l="Kedy">{fmt(parse_ts(at))}</td><td>'
+                    f'<form class="inline" method="post" action="/admin/reserved/remove" '
+                    f'onsubmit="return confirm(\'Odblokovať meno {esc(n)}? Potom si ho bude môcť ktokoľvek zaregistrovať.\')">'
+                    f'{hidden}<input type="hidden" name="name" value="{esc(n)}"><button class="sec">Odblokovať</button></form></td></tr>')
+    msg = ""
+    if flash:
+        kind, text = flash
+        msg = f'<p class="msg {"ok" if kind == "ok" else "err"}">{esc(text)}</p>'
+    table = (f'<div class="tbl"><table><tr><th>Meno</th><th>Rezervoval</th><th>Kedy</th><th></th></tr>{"".join(rows)}</table></div>'
+             if rows else '<p class="mut">Žiadne rezervované mená.</p>')
+    return (f'<section id="reserved"><h2>Rezervované mená{f" ({len(names)})" if names else ""}</h2>{msg}'
+            f'<form method="post" action="/admin/reserved" class="row filters">{hidden}'
+            f'<div style="flex:3 1 220px"><label for="r-name">Meno bez účtu</label>'
+            f'<input id="r-name" name="name" placeholder="napr. jana" autocomplete="off" required maxlength="200"></div>'
+            f'<div style="flex:0 0 auto"><button>Rezervovať</button></div></form>{table}'
+            '<p class="mut">Rezervované meno si nikto nemôže zaregistrovať (bez ohľadu na veľkosť písmen). Pri registrácii '
+            'sa ukáže rovnaká hláška ako pri obsadenom mene, takže sa nedá zistiť, že je rezervované. Zmena platí hneď, '
+            'bez reštartu. Po odblokovaní sa dá meno normálne zaregistrovať. Meno, ktoré už má účet, sa rezervovať nedá — '
+            'na to slúži Zablokovať. Systémové mená (napr. admin, support) zakazuje natrvalo konfigurácia servera.</p></section>')
+
+
+async def reserved_action(req: Request, add: bool):
+    s, r = await require_admin(req)
+    if r:
+        return r
+    form = await check_csrf(req, s)
+    if form is None:
+        return PlainTextResponse("Neplatný CSRF token.", status_code=403)
+    ip = client_ip(req)
+    name, err = reserved_normalize(str(form.get("name", "")))
+    async with _reserved_lock:
+        data, names = await reserved_load()
+        if add:
+            if not err and name in names:
+                err = f"Meno „{name}“ je už rezervované."
+            if not err:
+                state = await existing_account(name)
+                if state:
+                    err = (f"Meno „{name}“ už má účet (stav: {state}), preto sa nerezervovalo. "
+                           "Existujúci účet môžete zablokovať v zozname členov.")
+                    audit(s["user"], ip, "reserved_add_refused", name=name, reason="account exists")
+            if not err:
+                await reserved_save(data, names + [name])
+                with reserved_db() as db:
+                    db.execute("insert or replace into reserved_names values (?,?,?)",
+                               (name, s["user"], dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")))
+                audit(s["user"], ip, "reserved_add", name=name)
+                s["res_flash"] = ("ok", f"Meno „{name}“ je rezervované. Registrácia tohto mena teraz neprejde.")
+        else:
+            if not err and name not in names:
+                err = f"Meno „{name}“ nie je v zozname rezervovaných."
+            if not err:
+                await reserved_save(data, [n for n in names if n != name])
+                with reserved_db() as db:
+                    db.execute("delete from reserved_names where name = ?", (name,))
+                audit(s["user"], ip, "reserved_remove", name=name)
+                s["res_flash"] = ("ok", f"Meno „{name}“ je odblokované a dá sa normálne zaregistrovať.")
+    if err:
+        s["res_flash"] = ("err", err)
+    return RedirectResponse("/admin#reserved", status_code=303)
+
+
+@app.post("/admin/reserved")
+async def reserved_add(req: Request):
+    return await reserved_action(req, True)
+
+
+@app.post("/admin/reserved/remove")
+async def reserved_remove(req: Request):
+    return await reserved_action(req, False)
 
 
 # ------------------------------------------------------------------ nahlásenia (D87)

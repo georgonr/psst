@@ -137,7 +137,7 @@ services:
     # D91: official MAS 1.29.0 + patched mas-cli (CAPTCHA hostname, upstream #3549) — see mas/Dockerfile
     build:
       context: ./mas
-    image: psst-mas:1.29.0-psst1
+    image: psst-mas:1.29.0-psst2
     restart: unless-stopped
     logging: *logging
     depends_on:

@@ -1363,3 +1363,30 @@ user agent. Predtým sa účty čítali cez MAS admin API (max. 5000) a Synapse 
   požiadavka nepredlžuje nečinnosť session (odhlásenie po 15 min ostáva), po 3 chybách sa obnova zastaví.
 - Testy: `server/admin/test_app.py` (8, lokálne bez servera); na ostrom serveri overené v kontajneri admin vlastnou
   inštanciou aplikácie so session len v pamäti (prístup do /admin ostáva len pre gg, nič sa naň nemenilo).
+
+**D114 — Rezervované mená (/admin → Rezervované mená) a MAS 1.29.0-psst2.** Správca pridá meno, ktoré ešte nemá účet;
+kým je rezervované, nikto si ho nezaregistruje. Po odblokovaní sa dá normálne zaregistrovať — preto žiadny
+deaktivovaný ani zástupný účet (ten by meno v Synapse spálil natrvalo).
+- **Kde je zoznam:** dynamické dáta politiky MAS (admin API `POST /api/admin/v1/policy-data`, tabuľka `policy_data`
+  v DB `mas`), kľúč `registration.banned_usernames.literals`. Overené v kóde MAS 1.29.0: dynamické dáta sa zlúčia so
+  statickými z `config.yaml` (polia sa spoja, systémové mená admin, root, psst… ostávajú), politika sa prepne hneď pri
+  uložení, pri štarte sa načíta z DB a potom každú minútu (`load_policy_factory_dynamic_data_continuously`). Zmena teda
+  platí bez reštartu a prežije reštart (overené: reštart MAS → „Loaded dynamic policy data from the database“).
+  Ostatné kľúče dynamických dát administrácia zachová. Kto a kedy meno pridal: `data/admin/notes.sqlite`.
+- **Porovnanie** bez ohľadu na veľkosť písmen: MAS meno pri registrácii oreže a zmenší, administrácia ukladá malými
+  (`@Meno:psst.pro` → `meno`). Kontroluje rovnaké pravidlá ako politika (znaky, nie len číslice, dĺžka).
+- **Meno s účtom** (MAS vrátane deaktivovaných alebo Synapse) sa nerezervuje; administrácia povie stav účtu a odkáže
+  na Zablokovať.
+- **Rovnaká odpoveď ako obsadené meno:** samotná politika by vrátila chybu `policy`/`username-banned` (iný text aj kód
+  v odpovedi) a GraphQL `usernameAvailable` by vrátil `INVALID` + `username-banned` — dalo by sa zistiť, že meno je
+  rezervované. Patch `server/mas/psst-username-reserved.patch` (2 miesta, mení len hlásenie, rozhoduje stále
+  politika): formulár → `FieldError::Exists` („Toto používateľské meno je už obsadené“), GraphQL → `TAKEN` bez kódov. Odpovede pre
+  rezervované, obsadené aj systémové meno sú teraz bajtovo rovnaké. Ak by sa patch pri aktualizácii MAS stratil,
+  rezervácia platí ďalej, len s textom „pravidlá servera zakazujú“.
+- **Build:** mas-cli 1.29.0-psst2 = v1.29.0 + captcha patch (D91) + tento patch, zostavený na tomto Macu (x86_64,
+  colima) `server/scripts/build-mas-local.sh` z upstream Dockerfile, bez GitHub Actions; release `mas-1.29.0-psst2`
+  (SHA-256 `1dd6cecc…` v `mas/mas-cli.sha256`), image `psst-mas:1.29.0-psst2`. Workflow `mas-build.yml` aplikuje
+  oba patche (pre prípad, že by sa stavalo na GitHube).
+- Overené na ostrom serveri: rezervácia `qa-adm1-rez` → registrácia (POST /register, aj `QA-ADM1-REZ `) a GraphQL
+  vracajú to isté ako obsadené `qa-adm1a`; po reštarte MAS stále rezervované; po odblokovaní je meno voľné (ostáva len
+  captcha). Celú registráciu s hCaptcha automat na produkcii neprejde (D88) — to skúša človek.
