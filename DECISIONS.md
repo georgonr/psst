@@ -1340,3 +1340,26 @@ môže kontrola izolácie appku ukončiť, keď niekto iný zmení miznúce spr�
 rozhovore alebo detaile. Oprava je jediný riadok: notifikácia sa posiela cez `DispatchQueue.main.async`. Nič iné sa
 v ostrej psst nemenilo (okrem čísla buildu a `release/latest.json`). Rovnaká oprava je v psst lab od buildu 3. Android chybu nemá (stav v `MutableStateFlow`, UI zbiera cez Compose `collectAsState` na hlavnom vlákne).
 Build 10 je len v TestFlighte (interná skupina psst); výmenu buildu vo verzii na kontrole robí majiteľ.
+
+## Administrácia psst — filtre, počty, rezervované mená (2026-11-29, dávka ADM-1)
+
+**D113 — Zoznam členov s filtrami a počty na vrchu /admin.** Zdroj je priamo DB (read-only rola `psst_admin_ro`,
+stĺpcové práva v `deploy.sh`): v DB `mas` len `users` (meno, časy, zablokovaný/deaktivovaný, správca) a časy relácií
+(`user_sessions`, `user_session_authentications`, `oauth2_sessions`, `compat_sessions`), v DB `synapse` len
+`profiles(full_user_id, displayname)` a `devices(user_id, last_seen, hidden)` — žiadne heslá, tokeny, e-maily, IP ani
+user agent. Predtým sa účty čítali cez MAS admin API (max. 5000) a Synapse admin API (limit 1000).
+- **Hľadanie** v @mene aj zobrazovanom mene, časť textu, bez diakritiky a veľkosti písmen (NFKD + casefold; „ľudo“ nájde
+  „Ťestovací Účet Ľudo“, `@meno:psst.pro` funguje tiež).
+- **Stav:** všetky okrem deaktivovaných (predvolené), aktívne, zablokované, deaktivované, správcovia, všetky.
+- **Zoradenie:** registrácia alebo posledné prihlásenie, najnovšie alebo najstaršie; účty bez údaja sú vždy na konci.
+  Posledné prihlásenie = posledné zadanie hesla v MAS alebo prihlásenie nového zariadenia (OAuth / starší login).
+- **Stránkovanie** po 50 v URL (`?q=&stav=&zoradit=&strana=`). Účty sa načítajú raz za 15 s do pamäte a filtrujú tam;
+  test s 5000 účtami. Zablokovať, odblokovať a nové heslo sa nezmenili, len po akcii vrátia na ten istý filter a stranu
+  (`back` sa skladá znova len z povolených parametrov, nie je to otvorené presmerovanie).
+- **Počty:** používatelia bez deaktivovaných, deaktivovaní zvlášť (servisný `psstadmin` sa nepočíta, ako v zozname),
+  **online teraz** = rôzne nedeaktivované účty, ktorých aspoň jedno zariadenie bolo aktívne za 5 minút: MAS
+  `oauth2_sessions`/`compat_sessions.last_active_at` (nekončené relácie) ∪ Synapse `devices.last_seen`. Presence sa
+  nepoužíva (dá sa vypnúť a appky ju neposielajú spoľahlivo). Obnova každých 30 s cez `/admin/stats.json`; táto
+  požiadavka nepredlžuje nečinnosť session (odhlásenie po 15 min ostáva), po 3 chybách sa obnova zastaví.
+- Testy: `server/admin/test_app.py` (8, lokálne bez servera); na ostrom serveri overené v kontajneri admin vlastnou
+  inštanciou aplikácie so session len v pamäti (prístup do /admin ostáva len pre gg, nič sa naň nemenilo).

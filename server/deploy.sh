@@ -500,14 +500,21 @@ else
   chmod -R a+rX downloads
 fi
 # administrácia: rola psst_admin_ro (nahlásenia v DB synapse) + Synapse admin token. Pozvánky zrušené (D88) →
-# prístup k tabuľkám MAS sa odoberá.
+# prístup k tabuľkám registrácií MAS sa odoberá. Zoznam členov a počty (D113): len stĺpce účtov a časy relácií
+# (žiadne heslá, tokeny, e-maily, IP ani user agent).
 compose exec -T postgres psql -U synapse -d mas -v ON_ERROR_STOP=1 -q >/dev/null <<SQL || warn "DB rola psst_admin_ro: zlyhalo"
 DO \$\$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'psst_admin_ro') THEN CREATE ROLE psst_admin_ro LOGIN; END IF;
 END \$\$;
 ALTER ROLE psst_admin_ro WITH LOGIN PASSWORD '$(cat secrets/admin/db_password)' NOSUPERUSER NOCREATEDB NOCREATEROLE;
 REVOKE ALL ON user_registrations, user_registration_tokens FROM psst_admin_ro;
-REVOKE USAGE ON SCHEMA public FROM psst_admin_ro;
+GRANT CONNECT ON DATABASE mas TO psst_admin_ro;
+GRANT USAGE ON SCHEMA public TO psst_admin_ro;
+GRANT SELECT (user_id, username, created_at, locked_at, deactivated_at, can_request_admin, is_guest) ON users TO psst_admin_ro;
+GRANT SELECT (user_session_id, user_id) ON user_sessions TO psst_admin_ro;
+GRANT SELECT (user_session_id, created_at) ON user_session_authentications TO psst_admin_ro;
+GRANT SELECT (user_id, created_at, finished_at, last_active_at) ON oauth2_sessions TO psst_admin_ro;
+GRANT SELECT (user_id, created_at, finished_at, last_active_at) ON compat_sessions TO psst_admin_ro;
 SQL
 # Nahlásenia (D87): len tabuľky nahlásení a stĺpce metadát (kto, kde, kedy, typ) — nikdy obsah udalostí
 compose exec -T postgres psql -U synapse -d synapse -v ON_ERROR_STOP=1 -q >/dev/null <<SQL || warn "DB rola psst_admin_ro (synapse): zlyhalo"
@@ -518,6 +525,8 @@ GRANT SELECT (event_id, room_id, sender, type, origin_server_ts) ON events TO ps
 GRANT SELECT (event_id, redacts) ON redactions TO psst_admin_ro;
 GRANT SELECT (room_id, name, encryption, join_rules, room_type) ON room_stats_state TO psst_admin_ro;
 GRANT SELECT (room_id, creator) ON rooms TO psst_admin_ro;
+GRANT SELECT (full_user_id, displayname) ON profiles TO psst_admin_ro;
+GRANT SELECT (user_id, last_seen, hidden) ON devices TO psst_admin_ro;
 SQL
 [ -s secrets/admin_token ] || PSST_QUIET=1 scripts/members.sh list >/dev/null 2>&1 || warn "Synapse admin token sa nepodarilo vydať"
 ADM_BEFORE="$(cat secrets/admin-run/* 2>/dev/null | cksum)"

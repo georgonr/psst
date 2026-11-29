@@ -19,6 +19,7 @@ import os
 import secrets
 import sqlite3
 import time
+import unicodedata
 import urllib.parse
 from collections import defaultdict, deque
 
@@ -37,7 +38,11 @@ CLIENT_ID = os.environ["ADMIN_CLIENT_ID"]
 CLIENT_SECRET = open("/secrets/admin_client_secret").read().strip()
 SYNAPSE_ADMIN_TOKEN_FILE = "/secrets/admin_token"
 # Nahlásenia (D87): read-only rola vidí v DB synapse len tabuľky nahlásení a stĺpce metadát (deploy.sh), nie obsah
-SYN_DSN = "postgresql://psst_admin_ro:{}@postgres/synapse".format(open("/secrets/admin_db_password").read().strip())
+_DB_PW = open("/secrets/admin_db_password").read().strip()
+SYN_DSN = "postgresql://psst_admin_ro:{}@postgres/synapse".format(_DB_PW)
+# Zoznam členov, počty a posledné prihlásenie (D113): tá istá rola vidí v DB mas len stĺpce účtov a časy relácií
+# (deploy.sh), nikdy heslá, tokeny ani e-maily
+MAS_DSN = "postgresql://psst_admin_ro:{}@postgres/mas".format(_DB_PW)
 DATA = os.environ.get("ADMIN_DATA", "/data")
 PROTECTED = {u.strip() for u in os.environ.get("ADMIN_PROTECTED_USERS", "gg,geo,psstadmin").split(",") if u.strip()}
 SERVICE_USERS = {"psstadmin"}
@@ -53,6 +58,7 @@ PENDING: dict[str, dict] = {}   # OIDC state -> {verifier, nonce, ts}
 HITS: dict[str, deque] = defaultdict(deque)
 _admin_token = {"value": None, "exp": 0}
 _syn_pool = None
+_mas_pool = None
 
 
 # ------------------------------------------------------------------ infra
@@ -98,6 +104,13 @@ async def syn_pool():
     return _syn_pool
 
 
+async def mas_pool():
+    global _mas_pool
+    if _mas_pool is None:
+        _mas_pool = await asyncpg.create_pool(MAS_DSN, min_size=1, max_size=2)
+    return _mas_pool
+
+
 async def mas_admin_token() -> str:
     if _admin_token["value"] and _admin_token["exp"] > now() + 30:
         return _admin_token["value"]
@@ -119,18 +132,6 @@ async def mas(method: str, path: str, **kw):
     return r.json() if r.content else {}
 
 
-async def mas_all(path: str):
-    out, url = [], path + ("&" if "?" in path else "?") + "page[first]=100"
-    for _ in range(50):
-        j = await mas("GET", url)
-        out += j.get("data", [])
-        nxt = j.get("links", {}).get("next")
-        if not nxt or not j.get("data"):
-            break
-        url = nxt.split("/api/admin/v1", 1)[1]
-    return out
-
-
 async def synapse_admin(method: str, path: str, **kw):
     tok = open(SYNAPSE_ADMIN_TOKEN_FILE).read().strip()
     async with httpx.AsyncClient(timeout=20) as c:
@@ -140,7 +141,7 @@ async def synapse_admin(method: str, path: str, **kw):
 
 
 # ------------------------------------------------------------------ session / security
-def get_session(req: Request):
+def get_session(req: Request, touch: bool = True):
     sid = req.cookies.get(COOKIE)
     s = SESSIONS.get(sid or "")
     if not s:
@@ -149,7 +150,8 @@ def get_session(req: Request):
     if t - s["created"] > SESSION_TTL or t - s["last"] > SESSION_IDLE:
         SESSIONS.pop(sid, None)
         return None
-    s["last"] = t
+    if touch:   # automatické obnovenie počtov (každých 30 s) nepredlžuje nečinnosť
+        s["last"] = t
     return s
 
 
@@ -191,8 +193,8 @@ async def is_admin_sub(sub: str) -> tuple[bool, str]:
     return ok, u["username"]
 
 
-async def require_admin(req: Request):
-    s = get_session(req)
+async def require_admin(req: Request, touch: bool = True):
+    s = get_session(req, touch)
     if not s:
         return None, RedirectResponse("/admin/login", status_code=303)
     if now() - s["checked"] > ADMIN_RECHECK:
@@ -315,6 +317,11 @@ th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase}code
 .ok{border-left:4px solid var(--grn)}.msg{white-space:pre-wrap;background:var(--bg);padding:10px;border-radius:8px;border:1px solid var(--bd)}
 .mut{color:var(--mut);font-size:13px}form.inline{display:inline}
 details summary{cursor:pointer;color:var(--mut);margin-top:10px}
+select{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+.filters{margin-bottom:12px}.pager{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.tiles{display:flex;gap:12px;flex-wrap:wrap}.tile{flex:1 1 160px;border:1px solid var(--bd);border-radius:10px;padding:12px}
+.tile .num{font:700 28px/1.1 system-ui,sans-serif}.tile .lbl{font-weight:600}
+.err{border-left:4px solid var(--red)}
 @media (max-width:640px){.tbl table,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}.tbl tr:first-child{display:none}
 .tbl tr{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin-bottom:10px}
 .tbl td{border:0;padding:3px 0;display:flex;gap:10px}.tbl td::before{content:attr(data-l);color:var(--mut);font-size:12px;min-width:92px}
@@ -332,19 +339,235 @@ def page(title, body, user=None, csrf=None):
             f'<header><b>psst · správa</b>{top}</header><main>{body}</main></body></html>')
 
 
+# ------------------------------------------------------------------ členovia: filtre, počty (D113)
+CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+PAGE_SIZE = 50
+ONLINE_WINDOW = 5 * 60       # „online teraz“: zariadenie aktívne za posledných 5 minút
+DIR_TTL = 15                 # zoznam účtov sa medzi požiadavkami drží najviac 15 s
+_dir_cache = {"at": 0.0, "rows": None}
+STATUS_FILTERS = {           # hodnota v URL → (popis, podmienka)
+    "": ("Všetky okrem deaktivovaných", lambda u: not u["deactivated"]),
+    "aktivny": ("Aktívne", lambda u: u["status"] == "aktivny"),
+    "zablokovany": ("Zablokované", lambda u: u["status"] == "zablokovany"),
+    "deaktivovany": ("Deaktivované", lambda u: u["deactivated"]),
+    "spravca": ("Správcovia", lambda u: u["admin"]),
+    "vsetky": ("Všetky", lambda u: True),
+}
+SORTS = {                    # hodnota v URL → (popis, kľúč, zostupne)
+    "": ("Registrácia (najnovšie)", "created", True),
+    "registracia-najstarsie": ("Registrácia (najstaršie)", "created", False),
+    "prihlasenie": ("Posledné prihlásenie (najnovšie)", "login", True),
+    "prihlasenie-najstarsie": ("Posledné prihlásenie (najstaršie)", "login", False),
+}
+STATUS_BADGE = {"aktivny": ("aktívny", "free"), "zablokovany": ("zablokovaný", "locked"),
+                "deaktivovany": ("deaktivovaný", "revoked")}
+
+
+def ulid(u) -> str:
+    """UUID z DB MAS → ULID, ktorý používa MAS admin API (rovnakých 128 bitov)."""
+    n = u.int
+    return "".join(CROCKFORD[(n >> (5 * i)) & 31] for i in range(25, -1, -1))
+
+
+def fold(v: str | None) -> str:
+    """Na hľadanie: bez diakritiky a bez ohľadu na veľkosť písmen (Čierna → cierna)."""
+    v = unicodedata.normalize("NFKD", v or "")
+    return "".join(ch for ch in v if not unicodedata.combining(ch)).casefold()
+
+
+def _ms(ts):
+    return ts.timestamp() * 1000 if ts else None
+
+
+async def load_directory() -> list[dict]:
+    """Všetky účty MAS + zobrazované meno a posledná aktivita zo Synapse. Pri tisícoch účtov ide o niekoľko tisíc
+    riadkov (pár MB pamäte, desiatky ms) — filtruje sa a stránkuje v pamäti, výsledok sa drží DIR_TTL sekúnd."""
+    if _dir_cache["rows"] is not None and now() - _dir_cache["at"] < DIR_TTL:
+        return _dir_cache["rows"]
+    async with (await mas_pool()).acquire() as c:
+        users = await c.fetch(
+            "select user_id, username, created_at, locked_at, deactivated_at, can_request_admin from users "
+            "where not is_guest")
+        # posledné prihlásenie = zadanie hesla v MAS alebo prihlásenie nového zariadenia (OAuth / starší login)
+        logins = await c.fetch(
+            "select user_id, max(ts) as ts from ("
+            " select s.user_id, a.created_at as ts from user_session_authentications a"
+            "  join user_sessions s using (user_session_id)"
+            " union all select user_id, created_at from oauth2_sessions where user_id is not null"
+            " union all select user_id, created_at from compat_sessions) x group by user_id")
+        active = await c.fetch(
+            "select user_id, max(ts) as ts from ("
+            " select user_id, last_active_at as ts from oauth2_sessions where user_id is not null"
+            " union all select user_id, last_active_at from compat_sessions) x group by user_id")
+    async with (await syn_pool()).acquire() as c:
+        names = {r["full_user_id"]: r["displayname"] for r in await c.fetch(
+            "select full_user_id, displayname from profiles where displayname is not null and full_user_id is not null")}
+        seen = {r["user_id"]: r["ts"] for r in await c.fetch(
+            "select user_id, max(last_seen) as ts from devices where not hidden group by user_id")}
+    login = {r["user_id"]: r["ts"] for r in logins}
+    act = {r["user_id"]: r["ts"] for r in active}
+    rows = []
+    for u in users:
+        name = u["username"]
+        if name in SERVICE_USERS:
+            continue
+        mxid = f"@{name}:{SERVER_NAME}"
+        status = "deaktivovany" if u["deactivated_at"] else "zablokovany" if u["locked_at"] else "aktivny"
+        last = max([x for x in (_ms(act.get(u["user_id"])), seen.get(mxid)) if x] or [None])
+        dn = names.get(mxid)
+        rows.append({"id": ulid(u["user_id"]), "name": name, "display": dn, "created": u["created_at"],
+                     "login": login.get(u["user_id"]), "last": last, "status": status,
+                     "deactivated": bool(u["deactivated_at"]), "admin": bool(u["can_request_admin"]),
+                     "search": fold(name) + "\n" + fold(dn)})
+    _dir_cache.update(at=now(), rows=rows)
+    return rows
+
+
+async def stats() -> dict:
+    """Počty na vrchu: účty bez deaktivovaných, deaktivované zvlášť, „online teraz“ = rôzne účty, ktorých aspoň
+    jedno zariadenie bolo aktívne za posledných 5 minút (MAS: posledná aktivita relácií; Synapse: zariadenia).
+    Nie presence — tú appky neposielajú spoľahlivo a dá sa vypnúť."""
+    async with (await mas_pool()).acquire() as c:
+        row = await c.fetchrow(
+            "select count(*) filter (where deactivated_at is null) as total, "
+            "count(*) filter (where deactivated_at is not null) as deactivated from users "
+            "where not is_guest and not (username = any($1::text[]))", list(SERVICE_USERS))
+        mas_online = {r["username"] for r in await c.fetch(
+            "select distinct u.username from users u join ("
+            " select user_id from oauth2_sessions where finished_at is null and last_active_at > now() - make_interval(secs => $1)"
+            " union select user_id from compat_sessions where finished_at is null and last_active_at > now() - make_interval(secs => $1)"
+            ") s using (user_id) where u.deactivated_at is null", float(ONLINE_WINDOW))}
+        live = {r["username"] for r in await c.fetch(
+            "select username from users where deactivated_at is null and not is_guest")}
+    async with (await syn_pool()).acquire() as c:
+        syn_online = {local_name(r["user_id"]) for r in await c.fetch(
+            "select distinct user_id from devices where not hidden and last_seen > $1",
+            int((now() - ONLINE_WINDOW) * 1000))}
+    online = ((mas_online | syn_online) & live) - SERVICE_USERS
+    return {"total": row["total"], "deactivated": row["deactivated"], "online": len(online),
+            "at": dt.datetime.now(dt.timezone(dt.timedelta(hours=1))).strftime("%H:%M:%S")}
+
+
+def stats_section(st: dict) -> str:
+    def tile(label, key, hint=""):
+        return (f'<div class="tile"><div class="num" id="st-{key}">{st[key]}</div><div class="lbl">{label}</div>'
+                f'{f"<div class=mut>{hint}</div>" if hint else ""}</div>')
+    return ('<section id="stats"><div class="tiles">'
+            + tile("používateľov", "total", "bez deaktivovaných")
+            + tile("online teraz", "online", "zariadenie aktívne za posledných 5 minút")
+            + tile("deaktivovaných", "deactivated")
+            + f'</div><p class="mut">Aktualizované <span id="st-at">{st["at"]}</span> · obnovuje sa každých 30 sekúnd.</p></section>'
+            + """<script>(()=>{const ids=['total','online','deactivated','at'];let fails=0;
+const t=setInterval(async()=>{try{const r=await fetch('/admin/stats.json',{credentials:'same-origin',cache:'no-store',redirect:'error'});
+if(!r.ok)throw 0;const j=await r.json();ids.forEach(k=>{document.getElementById('st-'+k).textContent=j[k]});fails=0}
+catch(e){if(++fails>=3){clearInterval(t);document.getElementById('st-at').textContent+=' (obnovenie zastavené, načítajte stránku znova)'}}},30000)})()</script>""")
+
+
+FILTER_KEYS = ("q", "stav", "zoradit", "strana")
+
+
+def filter_params(src) -> dict:
+    p = {k: str(src.get(k, "") or "").strip()[:100] for k in FILTER_KEYS}
+    if p["stav"] not in STATUS_FILTERS:
+        p["stav"] = ""
+    if p["zoradit"] not in SORTS:
+        p["zoradit"] = ""
+    p["strana"] = str(max(1, int(p["strana"]))) if p["strana"].isdigit() else "1"
+    return p
+
+
+def filter_qs(p: dict, **over) -> str:
+    d = {**p, **over}
+    return urllib.parse.urlencode({k: v for k, v in d.items() if v and not (k == "strana" and v == "1")})
+
+
+def back_url(form: dict) -> str:
+    """Po akcii (zablokovať, odblokovať, nové heslo) späť na rovnaký filter a stranu."""
+    qs = filter_qs(filter_params(dict(urllib.parse.parse_qsl(str(form.get("back", ""))))))
+    return "/admin" + (f"?{qs}" if qs else "")
+
+
+def members_section(rows: list[dict], p: dict, csrf: str) -> str:
+    q = fold(p["q"]).lstrip("@")
+    if q.endswith(":" + SERVER_NAME):
+        q = q[: -len(SERVER_NAME) - 1]
+    cond = STATUS_FILTERS[p["stav"]][1]
+    hits = [u for u in rows if cond(u) and (not q or q in u["search"])]
+    _, key, desc = SORTS[p["zoradit"]]
+    ts = (lambda u: u[key].timestamp() if u[key] else None)
+    have = sorted((u for u in hits if ts(u) is not None), key=ts, reverse=desc)
+    hits = have + sorted((u for u in hits if ts(u) is None), key=lambda u: u["name"])   # bez údaja vždy na konci
+    pages = max(1, -(-len(hits) // PAGE_SIZE))
+    page_no = min(int(p["strana"]), pages)
+    shown = hits[(page_no - 1) * PAGE_SIZE: page_no * PAGE_SIZE]
+    back = esc(filter_qs(p, strana=str(page_no)))
+    hidden = f'<input type="hidden" name="csrf" value="{esc(csrf)}"><input type="hidden" name="back" value="{back}">'
+    body = []
+    for u in shown:
+        name = u["name"]
+        st, cls = STATUS_BADGE[u["status"]]
+        btn = ""
+        if name not in PROTECTED and not u["admin"] and not u["deactivated"]:
+            btn = (f'<form class="inline" method="post" action="/admin/users/{esc(u["id"])}/password" '
+                   f'onsubmit="return confirm(\'Nastaviť nové heslo pre {esc(name)}? Doterajšie heslo prestane platiť, prihlásené zariadenia ostanú prihlásené.\')">'
+                   f'{hidden}<button class="sec">Nastaviť nové heslo</button></form> ')
+            if u["status"] == "zablokovany":
+                btn += (f'<form class="inline" method="post" action="/admin/users/{esc(u["id"])}/unlock">{hidden}'
+                        f'<button class="sec">Odblokovať</button></form>')
+            else:
+                btn += (f'<form class="inline" method="post" action="/admin/users/{esc(u["id"])}/lock" onsubmit="return confirm(\'Zablokovať {esc(name)}?\')">'
+                        f'{hidden}<button class="danger">Zablokovať</button></form>')
+        dn = f'<br><span class="mut">{esc(u["display"])}</span>' if u["display"] and u["display"] != name else ""
+        body.append(
+            f'<tr><td data-l="Meno"><b>{esc(name)}</b>{" <span class=mut>(správca)</span>" if u["admin"] else ""}{dn}</td>'
+            f'<td data-l="Registrácia">{fmt(u["created"])}</td><td data-l="Posledné prihlásenie">{fmt(u["login"])}</td>'
+            f'<td data-l="Posledná aktivita">{fmt(u["last"])}</td>'
+            f'<td data-l="Stav"><span class="badge {cls}">{st}</span></td><td>{btn}</td></tr>')
+    head = ('<tr><th>Meno</th><th>Registrácia</th><th>Posledné prihlásenie</th><th>Posledná aktivita</th>'
+            '<th>Stav</th><th></th></tr>')
+    opts = lambda d, cur: "".join(f'<option value="{esc(k)}"{" selected" if k == cur else ""}>{esc(v[0])}</option>' for k, v in d.items())
+    form = (f'<form method="get" action="/admin" class="row filters" role="search">'
+            f'<div style="flex:3 1 220px"><label for="f-q">Hľadať (@meno alebo zobrazované meno)</label>'
+            f'<input id="f-q" name="q" value="{esc(p["q"])}" placeholder="napr. jana alebo Ján" autocomplete="off"></div>'
+            f'<div><label for="f-stav">Stav</label><select id="f-stav" name="stav">{opts(STATUS_FILTERS, p["stav"])}</select></div>'
+            f'<div><label for="f-sort">Zoradiť</label><select id="f-sort" name="zoradit">{opts(SORTS, p["zoradit"])}</select></div>'
+            f'<div style="flex:0 0 auto"><button>Filtrovať</button> <a class="mut" href="/admin#members">Zrušiť</a></div></form>')
+    first = (page_no - 1) * PAGE_SIZE + 1 if hits else 0
+    nav = [f'<span class="mut">Zobrazené {first}–{(page_no - 1) * PAGE_SIZE + len(shown)} z {len(hits)}</span>']
+    if page_no > 1:
+        nav.append(f'<a href="/admin?{esc(filter_qs(p, strana=str(page_no - 1)))}#members">← Predchádzajúca</a>')
+    if pages > 1:
+        nav.append(f'<span class="mut">strana {page_no} z {pages}</span>')
+    if page_no < pages:
+        nav.append(f'<a href="/admin?{esc(filter_qs(p, strana=str(page_no + 1)))}#members">Ďalšia →</a>')
+    table = (f'<div class="tbl"><table>{head}{"".join(body)}</table></div>' if shown
+             else '<p class="mut">Filtru nezodpovedá žiadny účet.</p>')
+    return (f'<section id="members"><h2>Členovia</h2>{form}{table}<p class="pager">{" · ".join(nav)}</p>'
+            '<p class="mut">Hľadá sa časť textu bez ohľadu na diakritiku a veľkosť písmen. Zablokovanie je vratné: '
+            'účet sa nedá použiť ani prihlásiť, správy a miestnosti ostávajú. Nové heslo: vygeneruje sa dočasné heslo '
+            'a zobrazí sa raz; prihlásené zariadenia člena ostávajú prihlásené.</p></section>')
+
+
+@app.get("/admin/stats.json")
+async def stats_json(req: Request):
+    s, r = await require_admin(req, touch=False)
+    if r:
+        return PlainTextResponse("Neprihlásený.", status_code=401)
+    return Response(json.dumps(await stats()), media_type="application/json")
+
+
 @app.get("/admin", response_class=HTMLResponse)
 @app.get("/admin/", response_class=HTMLResponse)
 async def index(req: Request):
     s, r = await require_admin(req)
     if r:
         return r
-    users = await mas_all("/users")
-    try:
-        syn = {u["name"]: u for u in (await synapse_admin("GET", "/_synapse/admin/v2/users?limit=1000&guests=false&deactivated=true&locked=true"))["users"]}
-    except Exception:
-        syn = {}
-
+    p = filter_params(req.query_params)
     out = []
+    try:
+        out.append(stats_section(await stats()))
+    except Exception as e:  # noqa: BLE001
+        audit(s["user"], client_ip(req), "stats_failed", error=str(e)[:300])
     flash = s.pop("pw_flash", None)   # nové heslo: zobrazí sa len raz, nikde sa neukladá
     if flash:
         out.append(f'<section class="ok" id="pwreset"><h2>Nové heslo pre {esc(flash["name"])}</h2>'
@@ -359,40 +582,7 @@ async def index(req: Request):
     except Exception as e:  # noqa: BLE001
         audit(s["user"], client_ip(req), "reports_load_failed", error=str(e)[:300])
         out.append('<section id="reports"><h2>Nahlásenia</h2><p class="mut">Nahlásenia sa nepodarilo načítať.</p></section>')
-    rows, gone = [], []
-    for u in sorted(users, key=lambda x: x["attributes"].get("created_at") or ""):
-        a = u["attributes"]
-        name = a["username"]
-        if name in SERVICE_USERS:
-            continue
-        sy = syn.get(f"@{name}:{SERVER_NAME}", {})
-        if a.get("deactivated_at"):
-            st, cls = "deaktivovaný", "revoked"
-        elif a.get("locked_at"):
-            st, cls = "zablokovaný", "locked"
-        else:
-            st, cls = "aktívny", "free"
-        btn = ""
-        if name not in PROTECTED and not a.get("admin") and not a.get("deactivated_at"):
-            btn = (f'<form class="inline" method="post" action="/admin/users/{esc(u["id"])}/password" '
-                   f'onsubmit="return confirm(\'Nastaviť nové heslo pre {esc(name)}? Doterajšie heslo prestane platiť, prihlásené zariadenia ostanú prihlásené.\')">'
-                   f'<input type="hidden" name="csrf" value="{esc(s["csrf"])}"><button class="sec">Nastaviť nové heslo</button></form> ')
-            if a.get("locked_at"):
-                btn += (f'<form class="inline" method="post" action="/admin/users/{esc(u["id"])}/unlock"><input type="hidden" name="csrf" value="{esc(s["csrf"])}">'
-                       f'<button class="sec">Odblokovať</button></form>')
-            else:
-                btn += (f'<form class="inline" method="post" action="/admin/users/{esc(u["id"])}/lock" onsubmit="return confirm(\'Zablokovať {esc(name)}?\')">'
-                       f'<input type="hidden" name="csrf" value="{esc(s["csrf"])}"><button class="danger">Zablokovať</button></form>')
-        (gone if a.get("deactivated_at") else rows).append(
-            f'<tr><td data-l="Meno"><b>{esc(name)}</b>{" <span class=mut>(admin)</span>" if a.get("admin") else ""}</td>'
-            f'<td data-l="Registrácia">{fmt(parse_ts(a.get("created_at")))}</td>'
-            f'<td data-l="Posledná aktivita">{fmt(sy.get("last_seen_ts"))}</td><td data-l="Stav"><span class="badge {cls}">{st}</span></td><td>{btn}</td></tr>')
-    head = '<tr><th>Meno</th><th>Registrácia</th><th>Posledná aktivita</th><th>Stav</th><th></th></tr>'
-    folded = (f'<details><summary>Deaktivované účty ({len(gone)})</summary><div class="tbl"><table>{head}{"".join(gone)}</table></div></details>'
-              if gone else "")
-    out.append(f'<section><h2>Členovia</h2><div class="tbl"><table>{head}{"".join(rows)}</table></div>{folded}'
-               '<p class="mut">Zablokovanie je vratné: účet sa nedá použiť ani prihlásiť, správy a miestnosti ostávajú. '
-               'Nové heslo: vygeneruje sa dočasné heslo a zobrazí sa raz; prihlásené zariadenia člena ostávajú prihlásené.</p></section>')
+    out.append(members_section(await load_directory(), p, s["csrf"]))
     out.append("""<script>function cp(id,b){navigator.clipboard.writeText(document.getElementById(id).innerText).then(()=>{const t=b.innerText;b.innerText='Skopírované';setTimeout(()=>b.innerText=t,1500)})}</script>""")
     return HTMLResponse(page("Správa", "".join(out), s["user"], s["csrf"]))
 
@@ -632,7 +822,8 @@ async def set_lock(req: Request, uid: str, lock: bool):
     s, r = await require_admin(req)
     if r:
         return r
-    if await check_csrf(req, s) is None:
+    form = await check_csrf(req, s)
+    if form is None:
         return PlainTextResponse("Neplatný CSRF token.", status_code=403)
     u = (await mas("GET", f"/users/{uid}"))["data"]["attributes"]
     name = u["username"]
@@ -645,7 +836,8 @@ async def set_lock(req: Request, uid: str, lock: bool):
     except Exception as e:  # noqa: BLE001
         audit(s["user"], client_ip(req), "synapse_lock_failed", target=name, error=str(e)[:200])
     audit(s["user"], client_ip(req), "user_lock" if lock else "user_unlock", target=name)
-    return RedirectResponse("/admin", status_code=303)
+    _dir_cache["rows"] = None
+    return RedirectResponse(back_url(form) + "#members", status_code=303)
 
 
 @app.post("/admin/users/{uid}/lock")
