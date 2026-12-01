@@ -1663,3 +1663,15 @@ qa-2612-a/b/c (funkcie 1–12 a hovor, oboma smermi). Nájdené a opravené:
   Ponuka správy sa teraz otvorí s uloženou hodnotou a po odpovedi servera (do 2 s) sa prestaví.
 - Ku každej oprave webu a hlasovej správy a zákazu preposielania je regresný test, ktorý bez opravy zlyhá. Opakovaný
   živý test: všetky opravy prešli.
+
+**D129 — psst 26.12 stabilná pre Android a zlúčenie vetiev (R-2612-STABLE).**
+- **Zlúčenie:** `r/26.12` je v hlavných vetvách `psst` forkov psst-ios (73baea4), psst-android (c16ca764) a psst-web
+  (c10a945). Fast-forward bez konfliktov: vetvy `psst` od odbočenia nemali žiadny vlastný commit. Lokálny commit
+  88fed97 (copyright desktopu) bol už súčasťou `r/26.12`.
+- **Číslo buildu Androidu:** lokálne buildy b59, b60 (test) a b61 (stabilný) zabrali čísla, ktoré by CI dosiahlo.
+  CI preto čísluje `run_number + 3` (ďalší beh b62) a skončí chybou, ak číslo nie je vyššie než zverejnený Android
+  build v `release/latest*.json`. Pravidlo je v BUILD.md (Verzovanie).
+- **Stabilný 26.12.0 b61:** lokálny build, versionName `26.12.0-b61+2026-12-01`, versionCode 21000061x, podpis
+  3A:64:28:CF…, povinná funkcia len `faketouch` (Bluetooth a poloha nepovinné, ako b54), kontrola vyhľadávania (D84)
+  prešla. APK a AAB sú na stránke v stabilnom kanáli (b59 do archívu), testovací kanál ostáva b60. AAB je v
+  `dist/android/` na nahratie do Play Console majiteľom; nič sa do Play Console neposlalo.

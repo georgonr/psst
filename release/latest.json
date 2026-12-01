@@ -47,26 +47,27 @@
   ]
  },
  "android": {
-  "build": 59,
-  "date": "20261128",
-  "note": "26.11.2: LoRa (Meshtastic, šifrovanie psst), psst.pro odkazy namiesto matrix.to, slovenské texty, R8 obfuskácia, © 2026 GT — len v dist/, nie na stránke ani v Play",
+  "version": "26.12.0",
+  "build": 61,
+  "date": "20261201",
+  "note": "psst 26.12: kanály, témy, okrúhle videá, zoznamy úloh, naplánované správy, Uložené, priečinky, zákaz preposielania, GIF-y, vyhľadávanie, vymazanie histórie, vlastné mená; Bluetooth a poloha nie sú povinné",
   "dir": "android",
   "files": [
    {
-    "name": "psst-android-20261128-b59-arm64.apk",
-    "sha256": "77f60a2bc4b600073af50a807ffa9b84809fb428ef10f3859992551dac452dd4"
+    "name": "psst-android-20261201-b61-arm64.apk",
+    "sha256": "16f4f2392b537d88e6e8506a8704f8e8773f697d0660086a158ca5c3e17f63d4"
    },
    {
-    "name": "psst-android-20261128-b59-armv7.apk",
-    "sha256": "cb0b85302f48809e0bece302be855cceb3b96d19a63b2e6158162a49c9438d5f"
+    "name": "psst-android-20261201-b61-armv7.apk",
+    "sha256": "1a857fcf4c8c50c280f1be9b8609a6e157be03e067ebb700907693bcab6378f0"
    },
    {
-    "name": "psst-android-20261128-b59-x86_64.apk",
-    "sha256": "a0d38036c1aa57a465429feb5fc3f3fc40268abdf1c5aa460c7e1a2549a47097"
+    "name": "psst-android-20261201-b61-x86_64.apk",
+    "sha256": "4b814144f8045a639a7cd11618b911c66493f21d37e82001d6a23bad9446a6e6"
    },
    {
-    "name": "psst-android-20261128-b59.aab",
-    "sha256": "d9a23ca1c4155aaae402a391e3235965b4e85edbcd20b13485acc546a8c64bfe"
+    "name": "psst-android-20261201-b61.aab",
+    "sha256": "549e0e234284d01bdfa1ff3daae06001a05b09d4c0498ccbe74eb098981cac7c"
    }
   ]
  },
