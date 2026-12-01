@@ -49,10 +49,21 @@ jobs:
     steps:
       - id: m
         run: |
-          # D110: + 1 — b59 was built locally for 26.11.2, CI numbers continue above it
-          echo "build=$(( ${{ github.run_number }} + 1 ))" >> "$GITHUB_OUTPUT"
+          # BUILD.md "Číslo buildu Androidu": build = run_number + OFFSET. Local builds (b59, test b60,
+          # stable b61 for 26.12) took numbers CI would reach, so the offset keeps CI above them (next run 59 → b62).
+          OFFSET=3
+          BUILD=$(( ${{ github.run_number }} + OFFSET ))
+          # guard: never at or below a published Android build (stable or test channel), versionCode must only grow
+          MAX=0
+          for f in latest.json latest-test.json; do
+            n=$(curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/release/$f" | jq -r '.android.build // 0') || n=0
+            n=${n:-0}
+            [ "$n" -gt "$MAX" ] && MAX=$n
+          done
+          if [ "$BUILD" -le "$MAX" ]; then echo "::error::build b$BUILD is not above the published Android b$MAX — raise OFFSET (BUILD.md)"; exit 1; fi
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
           echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
-          echo "psst Android build b$(( ${{ github.run_number }} + 1 )), $(date -u +%Y-%m-%d)" >> "$GITHUB_STEP_SUMMARY"
+          echo "psst Android build b$BUILD (published max b$MAX), $(date -u +%Y-%m-%d)" >> "$GITHUB_STEP_SUMMARY"
 
   apk:
     name: Unsigned release APKs (gplay = FCM, per ABI)
