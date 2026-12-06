@@ -1,0 +1,5 @@
+Komunity: spojte skupiny a kanály pod jednu strechu. Každá komunita má kanál Oznámenia, do ktorého píšu len správcovia, a ľubovoľne veľa skupín. Pozvite ľudí jedným odkazom psst.pro – člen vidí všetky skupiny a kanály komunity a pripojí sa jedným ťuknutím. Do súkromných skupín vstupuje len so súhlasom správcu.
+
+Kanály: uvítacia správa pre nových členov, počet odberateľov, stlmenie, odkaz na kanál a preposlanie príspevku s odkazom na zdroj. Pod každým príspevkom vidíte počet komentárov.
+
+Všetko ostáva šifrované medzi zariadeniami. Opravy a drobné vylepšenia.

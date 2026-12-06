@@ -1,0 +1,5 @@
+Communities: bring groups and channels together under one roof. Every community has an Announcements channel where only admins post, and as many groups as you like. Invite people with a single psst.pro link — members see all of the community's groups and channels and join with one tap. Private groups are joined only with an admin's approval.
+
+Channels: a welcome message for new members, subscriber count, mute, channel link and forwarding a post with a link to its source. Every post shows its comment count.
+
+Everything stays encrypted between devices. Fixes and small improvements.
