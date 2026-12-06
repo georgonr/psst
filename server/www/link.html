@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- psst (D111): landing page of shared psst links https://psst.pro/u/@user:psst.pro and https://psst.pro/r/<room>[/$event].
-     nginx serves this file for every /u/… and /r/… path; assets/link.js reads the address, shows the user / room and
+     nginx serves this file for every /u/…, /r/… and (R-2701) /c/… path; assets/link.js reads the address, shows the user / room and
      the buttons. No external resources, no cookies, no analytics. The Open Graph tags are the same for every link
      (link previews must not reveal who or which room it is). -->
 <html lang="sk">
@@ -33,7 +33,7 @@
 <meta name="twitter:image:alt" content="psst">
 <link rel="preload" href="/assets/fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=118">
-<script src="/assets/link.js?v=118" defer></script>
+<script src="/assets/link.js?v=2701" defer></script>
 </head>
 <body class="min link">
 <main class="hero">
@@ -41,6 +41,7 @@
 <p class="kicker" id="kicker">Pozvánka do psst</p>
 <h1 id="name">psst</h1>
 <p class="lead mxid" id="mxid"></p>
+<p class="lead" id="desc" hidden></p>
 <p class="lead" id="lead">Otvorte odkaz v aplikácii psst. Ak ju ešte nemáte, stiahnite si ju.</p>
 <div class="cta" id="cta">
 <a class="btn primary" id="open" href="https://app.psst.pro/">Otvoriť v psst</a>

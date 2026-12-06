@@ -1,4 +1,5 @@
 // psst (D111): landing page of psst links — /u/@user:server, /r/%23alias:server, /r/!roomid:server[/$event][?via=…]
+// and (R-2701) community invitations /c/!spaceid:server[?via=…] (also /c/%23alias:server and the fragment form).
 // (also the fragment form /r/#alias:server[/$event]). Shows the user / room and the buttons in Slovak or English
 // (saved choice from the home page, otherwise the browser language). Only the room's public summary is fetched from
 // the psst homeserver (no token, nothing is stored); user profiles are not public on psst, so only the ID is shown.
@@ -7,7 +8,9 @@
   "use strict";
   var T = {
     sk: {
-      user: "Pozvánka na rozhovor v psst", room: "Miestnosť v psst", event: "Správa v psst", bad: "Neplatný odkaz",
+      user: "Pozvánka na rozhovor v psst", room: "Miestnosť v psst", community: "Pozvánka do komunity v psst",
+      leadCommunity: "Otvorte odkaz v aplikácii psst a pridajte sa ku komunite – uvidíte jej oznámenia, skupiny a kanály. Ak aplikáciu ešte nemáte, stiahnite si ju.",
+      communityName: "Komunita", event: "Správa v psst", bad: "Neplatný odkaz",
       leadUser: "Otvorte odkaz v aplikácii psst a začnite rozhovor. Ak aplikáciu ešte nemáte, stiahnite si ju.",
       leadRoom: "Otvorte odkaz v aplikácii psst a pripojte sa. Ak aplikáciu ešte nemáte, stiahnite si ju.",
       leadEvent: "Otvorte odkaz v aplikácii psst. Správu uvidíte, len ak ste v tejto miestnosti.",
@@ -19,7 +22,9 @@
       privacy: "Súkromie", terms: "Podmienky", title: "psst — pozvánka na rozhovor"
     },
     en: {
-      user: "Invitation to chat on psst", room: "Room on psst", event: "Message on psst", bad: "Invalid link",
+      user: "Invitation to chat on psst", room: "Room on psst", community: "Invitation to a community on psst",
+      leadCommunity: "Open the link in the psst app to join the community — you will see its announcements, groups and channels. If you don't have the app yet, download it.",
+      communityName: "Community", event: "Message on psst", bad: "Invalid link",
       leadUser: "Open the link in the psst app to start a conversation. If you don't have the app yet, download it.",
       leadRoom: "Open the link in the psst app to join. If you don't have the app yet, download it.",
       leadEvent: "Open the link in the psst app. You will see the message only if you are in this room.",
@@ -53,7 +58,7 @@
 
   function dec(s) { try { return decodeURIComponent(s); } catch (e) { return null; } }
 
-  // → {kind: "user"|"room"|"event", user, room, event, via: []} or null
+  // → {kind: "user"|"room"|"event"|"community", user, room, event, via: []} or null
   function parse() {
     var path = location.pathname, hash = location.hash.replace(/^#/, ""), parts, m;
     var via = [];
@@ -64,7 +69,8 @@
       var u = dec(m[1]);
       return u && RE.user.test(u) ? { kind: "user", user: u, via: via } : null;
     }
-    if (path.indexOf("/r/") !== 0) return null;
+    var community = path.indexOf("/c/") === 0;
+    if (path.indexOf("/r/") !== 0 && !community) return null;
     var rest = path.slice(3);
     if (rest === "" && hash) {                      // fragment form /r/#alias:server[/$event]
       var q = hash.indexOf("?");
@@ -78,6 +84,7 @@
     var room = parts[0], ev = parts[1];
     if (!(RE.alias.test(room) || RE.roomId.test(room))) return null;
     if (ev !== undefined && !RE.event.test(ev)) return null;
+    if (community) return ev === undefined ? { kind: "community", room: room, via: via } : null;
     return { kind: ev ? "event" : "room", room: room, event: ev, via: via };
   }
 
@@ -86,7 +93,7 @@
   // canonical https link (the form the apps generate) — used for the Android intent
   function canonicalPath(t) {
     if (t.kind === "user") return "/u/" + enc(t.user);
-    var p = "/r/" + enc(t.room) + (t.event ? "/" + enc(t.event) : "");
+    var p = (t.kind === "community" ? "/c/" : "/r/") + enc(t.room) + (t.event ? "/" + enc(t.event) : "");
     return p + (t.via.length ? "?" + t.via.map(function (v) { return "via=" + encodeURIComponent(v); }).join("&") : "");
   }
 
@@ -134,10 +141,16 @@
     text("kicker", t.user); text("name", target.user); text("mxid", ""); text("lead", t.leadUser);
     return;
   }
+  // a community (Matrix space): /c/…, or a /r/ link whose summary says room_type m.space
+  function showCommunity() {
+    text("kicker", t.community); text("lead", t.leadCommunity);
+    if ($("name").textContent === t.roomName) text("name", t.communityName);
+  }
   text("kicker", target.kind === "event" ? t.event : t.room);
   text("name", target.room.charAt(0) === "#" ? target.room : t.roomName);
   text("mxid", target.room.charAt(0) === "#" ? "" : target.room);
   text("lead", target.kind === "event" ? t.leadEvent : t.leadRoom);
+  if (target.kind === "community") showCommunity();
 
   // public room summary (MSC3266) — only public / world-readable rooms answer without a token
   if (!window.fetch) return;
@@ -149,9 +162,14 @@
       via.map(function (v) { return "via=" + encodeURIComponent(v); }).join("&"), { credentials: "omit", referrerPolicy: "no-referrer" });
   }).then(function (r) { return r && r.ok ? r.json() : null; }).then(function (s) {
     if (!s) return;
+    if (s.room_type === "m.space" && target.kind !== "event") showCommunity();
     if (typeof s.name === "string" && s.name.trim()) {
       text("name", s.name.trim().slice(0, 120));
       text("mxid", (s.canonical_alias || target.room) + (typeof s.num_joined_members === "number" ? " · " + t.members(s.num_joined_members) : ""));
+      // R-2701: a community shows its description (the space topic — public state, as in any room directory)
+      if (s.room_type === "m.space" && typeof s.topic === "string" && s.topic.trim() && $("desc")) {
+        text("desc", s.topic.trim().slice(0, 300)); $("desc").hidden = false;
+      }
     } else if (typeof s.num_joined_members === "number") {
       text("mxid", (target.room.charAt(0) === "#" ? "" : target.room + " · ") + t.members(s.num_joined_members));
     }
