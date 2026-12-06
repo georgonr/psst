@@ -1675,3 +1675,73 @@ qa-2612-a/b/c (funkcie 1–12 a hovor, oboma smermi). Nájdené a opravené:
   3A:64:28:CF…, povinná funkcia len `faketouch` (Bluetooth a poloha nepovinné, ako b54), kontrola vyhľadávania (D84)
   prešla. APK a AAB sú na stránke v stabilnom kanáli (b59 do archívu), testovací kanál ostáva b60. AAB je v
   `dist/android/` na nahratie do Play Console majiteľom; nič sa do Play Console neposlalo.
+
+**D130 — Komunity (Matrix Spaces) v 27.01 (R-2701 A).** „Komunita“ je štandardný Matrix space; spoločný formát
+pre iOS, Android a web je bajtovo zhodný (testy na každej platforme podľa rovnakých JSON príkladov).
+- **Vytvorenie:** `createRoom` s `creation_content.type = m.space`, `visibility: private`, prístup `public`
+  („kto má odkaz“) alebo `knock` („na schválenie“), úrovne práv: písanie a stav 100, pozývanie 0 (pri `public`)
+  alebo 100. Space nemá `m.room.encryption`, lebo nenesie správy.
+- **Oznámenia:** ku každej komunite sa hneď vytvorí kanál „Oznámenia“ / „Announcements“ s diskusiou na komentáre,
+  podľa existujúceho formátu kanála (L2-A). Je šifrovaný a píšu doň len používatelia s úrovňou ≥ 50, teda
+  správcovia. Vstup má `restricted` pre členov space. Space ho označuje v stave
+  `eu.macet.psst.community` `{"announcements":"!…","version":1}`; v `m.space.child` má `order "0"` a
+  `suggested`.
+- **Skupiny a kanály:** `m.space.child` v space a `m.space.parent` (`canonical`) v miestnosti. Nová skupina je buď
+  „pre členov komunity“ (`restricted` na space – vstup jedným ťuknutím), alebo „súkromná – na schválenie“
+  (`knock` – žiadosť schvaľuje správca pozvánkou). Existujúca skupina s `invite` sa dá pri pridaní sprístupniť
+  členom.
+- **Správa:** správca komunity = úroveň 100 v space. Pridanie a odobranie správcu sa prenesie aj do miestností
+  komunity, kde to práva dovolia; inému správcovi s úrovňou 100 Matrix úroveň znížiť nedovolí, a appka to
+  zobrazí. „Odstrániť z komunity“ ho vyhodí zo všetkých miestností komunity, kde to práva dovolia, potom zo
+  space; miestnosti, kde to nešlo, appka vypíše.
+- **Zoznam rozhovorov:** filter/karta „Komunity“ so súčtom neprečítaných; ťuknutie otvorí komunitu (Oznámenia,
+  moje, ostatné s tlačidlom Pridať sa / Požiadať o vstup). Zoskupenie hlavného zoznamu pod nadpisy komunít v 27.01
+  nie je (na všetkých platformách ◐).
+- **Odkaz:** `https://psst.pro/c/<space>?via=psst.pro` (kódovanie ako D111). Aplikácie berú aj `/r/` na space.
+  Stránka psst.pro/c/ ukáže názov, popis a počet členov z verejného súhrnu (MSC3266, len pre `public`/`knock`).
+  AASA má `/c/*`, Android App Links `/c/`. Náhľad Open Graph je rovnaký ako pri `/r/`.
+- **Súkromie – pravdivo:** štruktúra space sú metadáta, ktoré server vidí ako pri každom Matrix space:
+  - existenciu komunity, jej názov, popis a ikonu (stav a médiá miestnosti nie sú šifrované – rovnako ako názvy
+    skupín doteraz);
+  - ktoré skupiny a kanály do nej patria, ich pravidlá vstupu, kto je členom, kto žiada o vstup a kto bol
+    odstránený;
+  - príznaky a ID udalostí v stavoch `eu.macet.psst.community` a `eu.macet.psst.welcome`.
+
+  Obsah správ, komentárov, uvítacích správ ani zdroj preposlaných príspevkov server nevidí (E2EE). Žiadny nový
+  serverový proces.
+- **Staršie verzie** (26.12, Element) vidia komunitu ako space alebo jej miestnosti ako bežné skupiny a kanály;
+  nové typy udalostí ignorujú.
+
+**D131 — Kanály v 27.01 (R-2701 B).**
+- **Uvítacia správa:** šifrovaná udalosť `eu.macet.psst.welcome` `{"body":…,"version":1}` a stav
+  `eu.macet.psst.welcome` `{"enabled":true,"event_id":"$…","version":1}` (len príznak a ID). Pri komunite sa
+  ukladá do jej Oznámení. Kľúče Megolm z času pred vstupom nový člen nedostane, preto zariadenia správcov
+  (úroveň ≥ 50, psst ≥ 27.01) po vstupe nového člena správu znova pošlú: s náhodným čakaním 5–60 s, najviac raz za
+  10 min na miestnosť a zariadenie, s `repost_of`. Nový člen ju uvidí ako kartu (nie je neprečítaná, nenotifikuje,
+  zavretie sa pamätá lokálne); ostatní ju nevidia.
+  - **Obmedzenie:** karta sa objaví, až keď bolo po vstupe online zariadenie niektorého správcu s 27.01. Na iOS
+    to musí byť pri otvorenej miestnosti.
+  - Žiadny bot ani serverový proces.
+- **Počet odberateľov, stlmenie a odkaz** sú v detaile kanála. Počet odberateľov sú pripojení členovia, so
+  slovenskými tvarmi (1 odberateľ, 2–4 odberatelia, 5+ odberateľov).
+- **Preposlanie príspevku z kanála** pridá do šifrovaného obsahu `eu.macet.psst.forwarded_from`
+  `{"event_id","room_id","version":1,"via"}` (kľúče zoradené). Text a oznámenie dostanú navyše pätičku
+  „— <kanál>: https://psst.pro/r/…/$…“. Príjemca vidí „Preposlané z …“. Kanál so zákazom preposielania (L2) ho
+  stále blokuje.
+- **Počet komentárov** pod každým príspevkom (0 → „Komentovať“, 1 komentár, 2–4 komentáre, 5+ komentárov) zo
+  súhrnu vlákna kotvy, aktualizuje sa naživo.
+
+**D132 — Obmedzenia z 26.12 dotiahnuté (R-2701 C).**
+- **Android:**
+  - okrúhle video sa prehrá priamo v kruhovej bubline (media3, ťuknutím prehrať/pozastaviť, kruh priebehu, naraz
+    len jedno);
+  - témy majú prvú kartu „Všetky“ (aj iOS premenovaný z „Všetko“);
+  - vlastné mená sa ukazujú v zmienkach (pilulky, návrhy) a ako odosielateľ v notifikáciách, z lokálnej šifrovanej
+    kópie, bez siete. Do správ sa vlastné meno nikdy neposiela, zmienka nesie len Matrix ID.
+- **Web/desktop:**
+  - okrúhle video sa prehrá v kruhu vo všetkých rozloženiach, vláknach, kanáloch aj vo výsledkoch hľadania;
+  - nahrávanie funguje v Chrome/Edge, Safari 14.1+ a v desktopovej appke. Firefox nahráva len WebM (iPhone ho
+    neprehrá), preto je tam položka vypnutá s vysvetlením;
+  - vyhľadávanie prežije obnovenie stránky: index je v IndexedDB `psst-search`, každý záznam je AES-GCM s náhodným
+    IV a kľúčom CryptoKey, ktorý sa nedá exportovať (na účet a zariadenie). Pri odhlásení sa databáza zmaže, bez
+    IndexedDB/WebCrypto ostáva v pamäti ako v 26.12.
