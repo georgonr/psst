@@ -1,7 +1,7 @@
 ---
 title: Walkie-talkie
 summary: A voice channel like a walkie-talkie – hold the button and everyone connected hears you right away; audio is end-to-end encrypted and never recorded.
-screens: walkie-talkie
+screens: walkie-list, walkie-room, walkie-create, walkie-enable
 ---
 A walkie-talkie is a voice channel: hold the button and talk, the others hear you right away. Audio is end-to-end encrypted and never recorded. Only one person can talk at a time.
 

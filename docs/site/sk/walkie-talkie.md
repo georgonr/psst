@@ -1,7 +1,7 @@
 ---
 title: Vysielačka
 summary: Hlasový kanál ako vysielačka – podržíte tlačidlo a ostatní pripojení vás hneď počujú; zvuk je šifrovaný end-to-end a nenahráva sa.
-screens: walkie-talkie
+screens: walkie-list, walkie-room, walkie-create, walkie-enable
 ---
 Vysielačka je hlasový kanál ako vysielačka: podržte tlačidlo a hovorte, ostatní vás hneď počujú. Zvuk je šifrovaný end-to-end a nenahráva sa. Hovoriť môže vždy len jeden.
 
@@ -77,8 +77,8 @@ V priamom rozhovore sa ikona ukáže, len ak je vysielačka zapnutá; inak použ
 
 - **Pripojenie:** na obrazovke vysielačky ťuknite na **Pripojiť**. Mikrofón ostane stlmený, kým nedržíte tlačidlo. Pri prvom použití aplikácia požiada o prístup k mikrofónu.
 - **Odpojenie:** ťuknite na **Odpojiť**. Členom vysielačky ostávate, takže ju naďalej vidíte v zozname aj s tým, kto je pripojený.
-- **Zapnutie v skupine alebo kanáli:** ikona vysielačky v hlavičke → **Zapnúť vysielačku**, alebo nastavenia skupiny → **Hlas a video** → **Vysielačka**. Prepínač už nie je v časti Bezpečnosť a súkromie.
-- **Vypnutie:** ten istý prepínač v **Hlas a video**. Kto bol pripojený, toho aplikácia odpojí.
+- **Zapnutie v skupine alebo kanáli:** ikona vysielačky v hlavičke → **Zapnúť vysielačku**, alebo nastavenia skupiny → **Hlas a video** (na webe a v desktope **Zvuk a video**) → **Vysielačka**. Prepínač už nie je v časti Bezpečnosť a súkromie.
+- **Vypnutie:** ten istý prepínač v **Hlas a video** (web a desktop: **Zvuk a video**). Kto bol pripojený, toho aplikácia odpojí.
 
 ## Kto to môže používať
 
