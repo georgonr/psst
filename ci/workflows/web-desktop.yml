@@ -28,6 +28,8 @@ on:
             - .github/workflows/web-desktop.yml
             - ci/workflows/web-desktop.yml
             - scripts/web/**
+            - scripts/docs/**
+            - docs/site/**
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
     cancel-in-progress: true
@@ -39,6 +41,21 @@ env:
     NX_DEFAULT_OUTPUT_STYLE: stream-without-prefixes
     NX_NO_CLOUD: "true"
 jobs:
+    docs:
+        # PSST (R-2701-UX H, D139): every feature of the release has its psst.pro/docs page in SK and EN, and the
+        # committed HTML (server/www/docs) matches docs/site — otherwise nothing is published.
+        name: Docs check (psst.pro/docs)
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+              with:
+                  persist-credentials: false
+            - name: check-docs.py
+              run: python3 scripts/docs/check-docs.py
+            - name: Generated HTML is up to date
+              run: |
+                  python3 server/www/build.py
+                  git diff --exit-code -- server/www/docs server/www/sitemap.xml
     web:
         name: Build web
         runs-on: ubuntu-24.04
@@ -486,7 +503,7 @@ jobs:
     # the previous version is removed from the server, and the file served over HTTPS must match (SHA-256).
     publish-downloads:
         name: Publish to app.psst.pro/download
-        needs: [web, desktop-mac, desktop-win, desktop-win-install-test]
+        needs: [docs, web, desktop-mac, desktop-win, desktop-win-install-test]
         if: github.ref == 'refs/heads/main'
         runs-on: ubuntu-latest
         steps:
