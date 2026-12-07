@@ -136,7 +136,10 @@ def _is_ptt_room(room_id: str, admin: str) -> bool:
     cached = _ptt_rooms.get(room_id)
     if cached and time.monotonic() - cached[1] < 3600:
         return cached[0]
-    state = _call("GET", f"{SYNAPSE}/_synapse/admin/v1/rooms/{urllib.parse.quote(room_id)}/state", admin).get("state", [])
+    try:
+        state = _call("GET", f"{SYNAPSE}/_synapse/admin/v1/rooms/{urllib.parse.quote(room_id)}/state", admin).get("state", [])
+    except urllib.error.HTTPError:
+        return False  # unknown room
     ok = any(ev.get("type") == "m.room.create" and (ev.get("content") or {}).get("type") == PTT_TYPE for ev in state)
     _ptt_rooms[room_id] = (ok, time.monotonic())
     return ok

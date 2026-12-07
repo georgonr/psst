@@ -8,6 +8,7 @@ def call(m,url,token=None,body=None,timeout=10):
     if url.endswith("/whoami"):
         if token not in users: raise urllib.error.HTTPError(url,401,"",{},None)
         u,dv=users[token]; return {"user_id":u,"device_id":dv}
+    if url.endswith("/state") and "nope" in url: raise urllib.error.HTTPError(url,404,"",{},None)
     if url.endswith("/state"):
         return {"state":[{"type":"m.room.create","content":{"type":"eu.macet.psst.ptt"} if "ptt" in url else {}}]}
     if url.endswith("/members"): return {"members":["@a:psst.pro","@b:psst.pro"]}
@@ -27,4 +28,5 @@ assert sent[0]["notification"]["devices"][0]["data"]["default_payload"]=={"psst_
 assert r("unregister","Bearer B",{"room_id":P})==204
 assert r("wake","Bearer A",{"room_id":P})==204 and len(sent)==1
 assert oct(os.stat(os.environ["PTT_STORE"]).st_mode & 0o777)=="0o600"
+assert r("wake","Bearer A",{"room_id":"!nope:psst.pro"})==404
 print("all ok")
