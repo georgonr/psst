@@ -1,48 +1,44 @@
 {
  "web": {
   "version": "27.01.0",
-  "build": 44,
+  "build": 45,
   "date": "20261207",
-  "note": "psst 27.01.0 — komunity, kanály, vysielačka, okrúhle video, vyhľadávanie po obnovení (R-2701)",
+  "note": "psst 27.01.0 b45 — vysielačka, UX opravy, Pomocník (R-2701-UX)",
   "dir": "web",
   "files": [
    {
-    "name": "psst-web-20261207-b44.tar.gz",
-    "sha256": "e267c1e34884b186d1e53ebf6c4b90e590681839205d84bf001ca7cbc622df70"
+    "name": "psst-web-20261207-b45.tar.gz",
+    "sha256": "8494aa305c22b05ce1d294d60bc5e51e067d1db8a9e3c661e097ee06a768bbd7"
    }
   ]
  },
  "macos": {
   "version": "27.01.0",
-  "build": 44,
+  "build": 45,
   "date": "20261207",
-  "note": "psst 27.01.0 — komunity, kanály, vysielačka (R-2701)",
+  "note": "psst 27.01.0 b45 — vysielačka ako samostatná funkcia, UX opravy, Pomocník (R-2701-UX)",
   "dir": "desktop",
   "files": [
    {
-    "name": "psst-macos-20261207-b44.dmg",
-    "sha256": "25b8660108b860154b654daca80381171604d338ef8a5bc33be74c92e96c98a0"
+    "name": "psst-macos-20261207-b45.dmg",
+    "sha256": "d5357736f16e1b053e32983dae2f1c89e14e754af839708238e53356f26a0c67"
    },
    {
-    "name": "psst-macos-20261207-b44.zip",
-    "sha256": "fea2a64b17610e95d5cfbc2d50557d5abd46201a591388cd74160783b14c362d"
+    "name": "psst-macos-20261207-b45.zip",
+    "sha256": "301e3d6186416769d0510843641e3663b1535ce7bd6cad8925dd28bb1a0cc34a"
    }
   ]
  },
  "windows": {
   "version": "27.01.0",
-  "build": 42,
+  "build": 45,
   "date": "20261207",
-  "note": "psst 27.01.0 — komunity, kanály, vysielačka (R-2701)",
+  "note": "psst 27.01.0 b45 — vysielačka ako samostatná funkcia, UX opravy, Pomocník; Windows per-user inštalátor bez reštartu (R-2701-UX)",
   "dir": "desktop",
   "files": [
    {
-    "name": "psst-windows-20261207-b42.msi",
-    "sha256": "ce6726cacca79d46adaec3e6cb27c4ac8c4fe5d9324a250c7b6e53d01e3129bb"
-   },
-   {
-    "name": "psst-windows-20261207-b42-setup.exe",
-    "sha256": "3d56063d2530074e41211d0c25871cf904dca3b6a7bc4d924824386268a9611f"
+    "name": "psst-windows-20261207-b45-setup.exe",
+    "sha256": "d1e12e5892fc395329f44080eb5201cede38c0ff8b7044c494216192e7bb5954"
    }
   ]
  },
@@ -73,14 +69,14 @@
  },
  "ios": {
   "version": "27.01.0",
-  "build": 13,
+  "build": 14,
   "date": "20261207",
-  "note": "psst 27.01.0 b13 — ITMS-90683 fix (R-2701-FIX)",
+  "note": "27.01.0 R-2701-UX: Vysielačka tab, UX fixes, Pomocník",
   "dir": "ios",
   "files": [
    {
-    "name": "psst-ios-20261207-b13.ipa",
-    "sha256": "0d3074ae915ee9e6ff917ab59125ec309954a65728ae7956c15c658d92830947"
+    "name": "psst-ios-20261207-b14.ipa",
+    "sha256": "9d88cf6bd7e3e8d922892ca9597ee842457df64b5f2748f8ff45c8e7a9cfa0ee"
    }
   ]
  }

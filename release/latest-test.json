@@ -1,1 +1,23 @@
-{}
+{
+ "android": {
+  "version": "27.01.0",
+  "build": 64,
+  "date": "20261207",
+  "note": "27.01.0 test b64 (R-2701-UX): karta Vysielačka, UX opravy, Pomocník",
+  "dir": "test-android",
+  "files": [
+   {
+    "name": "psst-test-android-20261207-b64-arm64.apk",
+    "sha256": "822dfedd5158249d65e640eddfe616b5aed8e5f79013db4c18d8cad9b82e5868"
+   },
+   {
+    "name": "psst-test-android-20261207-b64-armv7.apk",
+    "sha256": "b29a262a238720444173bd20c1f0ec11982839548176eaebc3d0b724ffcf2807"
+   },
+   {
+    "name": "psst-test-android-20261207-b64-x86_64.apk",
+    "sha256": "b22a90a112d66217c141fa5582cd069a51de7e9bf904be21c29ad4a1f76cf249"
+   }
+  ]
+ }
+}
