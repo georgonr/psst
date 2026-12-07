@@ -2,6 +2,8 @@ Komunity: spojte skupiny a kanály pod jednu strechu. Každá komunita má kaná
 
 Kanály: uvítacia správa pre nových členov, počet odberateľov, stlmenie, odkaz na kanál a preposlanie príspevku s odkazom na zdroj. Pod každým príspevkom vidíte počet komentárov.
 
-Vysielačka: v skupine alebo kanáli podržte tlačidlo a hovorte naživo so všetkými pripojenými – aj pri zamknutom telefóne.
+Vysielačka: má vlastnú kartu. Vytvorte si vysielačku s jedným kontaktom, s viacerými ľuďmi alebo pre celú komunitu, prípadne ju správca zapne v existujúcej skupine či kanáli. Pripojíte sa jedným ťuknutím, podržíte tlačidlo a hovoríte naživo so všetkými pripojenými; hovorí vždy len jeden. V zozname vidíte, kto je pripojený a kto práve hovorí. Na iPhone ju ovládate aj systémovým tlačidlom Push to Talk. Zvuk je šifrovaný end-to-end a nenahráva sa.
 
-Všetko ostáva šifrované medzi zariadeniami. Opravy a drobné vylepšenia.
+Pomocník: v nastaveniach nájdete návody ku všetkým funkciám psst.
+
+Všetko ostáva šifrované medzi zariadeniami. Opravy a drobné vylepšenia vzhľadu a prekladov.

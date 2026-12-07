@@ -10,7 +10,7 @@ Nič z toho nie je nahraté v Play Console.
 | `screenshots/1-chats.png` … `5-search.png` | 5 snímok telefónu 1080×2400 z emulátora (Android 15, b47) |
 | `FACTS.md` | overené fakty pre formuláre (AD_ID, povolenia b51, Data safety, hodnotenie obsahu, technické požiadavky, PEPK) |
 | `FORMS.md` | odpovede na formuláre Play Console v poradí konzoly, s dôkazmi (bez hesiel) |
-| `27.01.0/release-notes-en-US.txt`, `27.01.0/release-notes-sk.txt` | „Čo je nové“ pre vydanie 27.01.0 (EN a SK, limit 500 znakov; R-2701) |
+| `27.01.0/release-notes-en-US.txt`, `27.01.0/release-notes-sk.txt` | „Čo je nové“ pre vydanie 27.01.0 (EN 433, SK 432 znakov, limit 500; R-2701, vysielačka podľa R-2701-UX) |
 | `DECLARATIONS.md` | presné anglické texty vyhlásení: full-screen intent a typy služieb v popredí; odkazy na videá |
 | videá | `https://psst.pro/video/psst-incoming-call-and-background-call.mp4`, `https://psst.pro/video/psst-message-notification.mp4` (zdroj `server/www/video/`) |
 

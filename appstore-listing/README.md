@@ -31,5 +31,6 @@ nahráva len build):
 |---|---|
 | `26.11.2/APP-REVIEW-NOTE-LORA.txt` | App Review Information → Notes: odsek o LoRa **pridať** pod doterajší text z `APP-REVIEW-NOTES.txt` (spolu ~3 800 znakov, limit 4 000) |
 | `26.11.2/WHATS-NEW-en-US.txt`, `26.11.2/WHATS-NEW-sk.txt` | verzia 26.11.2 → What's New in This Version (EN a SK, limit 4 000) |
-| `27.01.0/WHATS-NEW-en-US.txt`, `27.01.0/WHATS-NEW-sk.txt` | verzia 27.01.0 → What's New in This Version (EN a SK; R-2701) |
+| `27.01.0/WHATS-NEW-en-US.txt`, `27.01.0/WHATS-NEW-sk.txt` | verzia 27.01.0 → What's New in This Version (EN 1 132, SK 1 100 znakov; R-2701, vysielačka podľa R-2701-UX) |
+| `27.01.0/APP-REVIEW-NOTE-PTT.txt` | App Review Information → Notes: odsek o vysielačke (1 765 znakov) **namiesto** odseku o LoRa pod text z `APP-REVIEW-NOTES.txt` (spolu ~3 650 znakov, limit 4 000); heslá `review` / `review-partner` doplní majiteľ do polí, nie do poznámky |
 | `FORMS.md` → Copyright | `2026 GEOTON` od 26.12 (App Information; D115) |

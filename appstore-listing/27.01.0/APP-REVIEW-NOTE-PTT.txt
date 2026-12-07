@@ -1,12 +1,12 @@
-psst 27.01.0 adds "Vysielačka" (walkie-talkie), a push-to-talk voice channel for group chats and channels, built on Apple's PushToTalk framework.
+WALKIE-TALKIE (new in 27.01.0; Slovak UI "Vysielačka"): push-to-talk voice built on Apple's PushToTalk framework. English labels, Slovak in [brackets].
 
-How to test:
-1. Sign in on two devices with the demo accounts (review / review-partner) and open the same group chat.
-2. As the group admin, open the chat details and turn on "Vysielačka".
-3. In the chat, the "Vysielačka" bar appears at the top. Tap "Pripojiť" (Join) on both devices and allow the microphone.
-4. Press and hold "Podržte a hovorte" (Hold to talk), or the system Talk button, to speak to everyone connected. The other device shows who is speaking.
+You need the iPhone signed in as "review" and a second device signed in as "review-partner": an iPhone or Android phone with psst, or https://app.psst.pro in a desktop browser (tab kept open). Passwords: see the sign-in fields, not this note.
 
-Notes:
-- Audio is end-to-end encrypted, live only, and never recorded.
-- Push-to-talk notifications are sent only to devices that have joined that chat's walkie-talkie, and only when someone starts talking. They contain no message content.
-- Leaving with "Odpojiť" (Disconnect) leaves the system channel.
+1. iPhone: tap the "Walkie-talkie" tab [Vysielačka] in the bottom bar (antenna icon) → "+ New walkie-talkie" [+ Nová vysielačka] → "With one contact" [S jedným kontaktom] → "Review Partner". psst creates (or reopens) an end-to-end encrypted 1:1 walkie-talkie and opens its screen. Also reachable from the chat with Review Partner → tap the name → "Walkie-talkie".
+2. Second device: Walkie-talkie tab (web: left panel) → accept the invitation → open it.
+3. Both: tap "Connect" [Pripojiť], allow the microphone. The iPhone joins the system Push to Talk channel; the status shows "Free" [Voľné].
+4. iPhone: press and hold the round "Hold to talk" [Drž a hovor] button and speak. It shows "You are talking" [Vysielaš]; the partner shows "<name> is talking" and hears you. Release to stop. One speaker at a time (busy tone otherwise), max 60 s.
+5. Lock the iPhone while connected: the system Push to Talk UI shows the walkie-talkie's name and a Talk button that transmits like the in-app button; when the partner talks, it shows the partner's name as the active speaker.
+6. "Disconnect" [Odpojiť] leaves the system channel and stops the microphone.
+
+Audio is end-to-end encrypted, live only, never recorded. Push to Talk pushes go only to iPhones connected to that walkie-talkie, when someone starts talking, and carry no message or audio content.
