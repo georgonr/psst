@@ -1,48 +1,48 @@
 {
  "web": {
-  "version": "26.12.0",
-  "build": 43,
-  "date": "20261129",
-  "note": "26.12: funkcie L2 (kanály, témy, okrúhle videá, zoznamy úloh, naplánované správy, Uložené, priečinky, zákaz preposielania, GIF-y, vyhľadávanie, vymazanie histórie, vlastné mená), lokálny build",
+  "version": "27.01.0",
+  "build": 44,
+  "date": "20261207",
+  "note": "psst 27.01.0 — komunity, kanály, vysielačka, okrúhle video, vyhľadávanie po obnovení (R-2701)",
   "dir": "web",
   "files": [
    {
-    "name": "psst-web-20261129-b43.tar.gz",
-    "sha256": "65807f8dc10e77c47dc48d64f87dcad52f742b0b4c2fef30bfc6a4a3cd999802"
+    "name": "psst-web-20261207-b44.tar.gz",
+    "sha256": "e267c1e34884b186d1e53ebf6c4b90e590681839205d84bf001ca7cbc622df70"
    }
   ]
  },
  "macos": {
-  "version": "26.12.0",
-  "build": 43,
-  "date": "20261129",
-  "note": "26.12: funkcie L2 (kanály, témy, okrúhle videá, zoznamy úloh, naplánované správy, Uložené, priečinky, zákaz preposielania, GIF-y, vyhľadávanie, vymazanie histórie, vlastné mená)",
+  "version": "27.01.0",
+  "build": 44,
+  "date": "20261207",
+  "note": "psst 27.01.0 — komunity, kanály, vysielačka (R-2701)",
   "dir": "desktop",
   "files": [
    {
-    "name": "psst-macos-20261129-b43.dmg",
-    "sha256": "ec8eb0fb488e14bec6155dcf239f38cbaa4b07b6eb578dfd90efc5282c924ed7"
+    "name": "psst-macos-20261207-b44.dmg",
+    "sha256": "25b8660108b860154b654daca80381171604d338ef8a5bc33be74c92e96c98a0"
    },
    {
-    "name": "psst-macos-20261129-b43.zip",
-    "sha256": "07c9858338282d5250372a05f6244bcaed32d3f1fb33cba79a1cd74ae395247e"
+    "name": "psst-macos-20261207-b44.zip",
+    "sha256": "fea2a64b17610e95d5cfbc2d50557d5abd46201a591388cd74160783b14c362d"
    }
   ]
  },
  "windows": {
-  "version": "26.12.0",
-  "build": 41,
-  "date": "20261129",
-  "note": "26.12: funkcie L2 (kanály, témy, okrúhle videá, zoznamy úloh, naplánované správy, Uložené, priečinky, zákaz preposielania, GIF-y, vyhľadávanie, vymazanie histórie, vlastné mená); CI beh 46301282174",
+  "version": "27.01.0",
+  "build": 42,
+  "date": "20261207",
+  "note": "psst 27.01.0 — komunity, kanály, vysielačka (R-2701)",
   "dir": "desktop",
   "files": [
    {
-    "name": "psst-windows-20261129-b41.msi",
-    "sha256": "5dafb0e6d2db38fb13fdab8303e305c2c7a733595ae9746f218f036d895eeff3"
+    "name": "psst-windows-20261207-b42.msi",
+    "sha256": "ce6726cacca79d46adaec3e6cb27c4ac8c4fe5d9324a250c7b6e53d01e3129bb"
    },
    {
-    "name": "psst-windows-20261129-b41-setup.exe",
-    "sha256": "fab9f1502a8900f4c22a3f9a2abc4c7673723b7a0765b4510a20452753707f39"
+    "name": "psst-windows-20261207-b42-setup.exe",
+    "sha256": "3d56063d2530074e41211d0c25871cf904dca3b6a7bc4d924824386268a9611f"
    }
   ]
  },
@@ -72,15 +72,15 @@
   ]
  },
  "ios": {
-  "version": "26.12.0",
-  "build": 11,
-  "date": "20261129",
-  "note": "psst 26.12: kanály, témy, okrúhle videá, zoznamy úloh, naplánované správy, Uložené, priečinky, zákaz preposielania, GIF-y, vyhľadávanie, vymazanie histórie, vlastné mená",
+  "version": "27.01.0",
+  "build": 12,
+  "date": "20261207",
+  "note": "psst 27.01.0 — komunity, kanály, vysielačka, okrúhle video, vyhľadávanie (R-2701)",
   "dir": "ios",
   "files": [
    {
-    "name": "psst-ios-20261129-b11.ipa",
-    "sha256": "4614fc0032c79ff3e346440ad4b1d3fe17ae851e96989e162930f359c0a09fcd"
+    "name": "psst-ios-20261207-b12.ipa",
+    "sha256": "056c07617d2476f05f1f5a4d118185497fdcb78c3c207e1e0a2b5a41baf22f96"
    }
   ]
  }

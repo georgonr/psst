@@ -1791,3 +1791,34 @@ pre iOS, Android a web je bajtovo zhodný (testy na každej platforme podľa rov
   (MatrixRTC členstvo, zoznam účastníkov LiveKitu), kedy a kto preberá a púšťa slovo (čas a odosielateľ
   šifrovaných udalostí a žiadostí o prebudenie) a PTT tokeny iPhonov na miestnosť. LiveKit vidí, kto a kedy
   vysiela zvuk. Obsah zvuku server nevidí (E2EE) a nenahráva ho.
+
+**D134 — Testy a vydanie 27.01.0 (R-2701 D, E, F).**
+- **Test medzi platformami:** živý test na ostrom serveri, Android 27.01 (emulátor) ↔ web 27.01, dočasné účty
+  qa-2701-a/b/c, oboma smermi. Komunity (vytvorenie, náhľad /c/, pripojenie jedným ťuknutím, schválenie žiadosti,
+  Oznámenia len pre adminov, admini, odstránenie z celej komunity), kanály (odberatelia, stlmenie, odkaz, preposlanie
+  so zdrojom a zákazom preposielania, počty komentárov, uvítanie) a časť C: ✔. Nájdené a opravené: v12 odmieta tvorcu
+  v `users` (všetky platformy), slovenský plurál na webe, nová skupina vo verejnej komunite bola verejná, Android pri
+  pridaní existujúcej skupiny nemal „otvorené pre členov“, „Priestory“ → „Komunity“, uvítanie sa ukazovalo
+  existujúcim členom, okrúhle video na webe sa nedalo nahrať klávesnicou. Ostáva ◐: zoznam „Všetky“ nie je
+  zoskupený podľa komunít (filter áno), meno-prezývka v notifikácii Androidu overená len testom (emulátor bez FCM).
+- **26.12:** web 26.12 aj Android 26.12.0-test-b60 ukážu komunitu ako priestor so skupinami a kanálmi, bez chýb.
+  APK b61 sa na emulátor nedalo nainštalovať cez b60 s iným podpisom (test, nie chyba vydania).
+- **Vysielačka:** web ↔ Android oboma smermi ✔ (zapnutie adminom, pripojenie, držanie = vysielanie, jeden hovoriaci,
+  „Hovorí X“, tóny, vypnutie na diaľku, Android na pozadí a v Doze s notifikáciou „Vysielačka aktívna“). Oneskorenie:
+  web → Android stlačenie → udalosť 246–443 ms, stlačenie → zvuk 310–594 ms (prvé stlačenie po pripojení ~1,1 s);
+  Android → web stlačenie → „Hovorí“ 557–594 ms. Zvuk Android → web ◐ (mikrofón emulátora ticho). Opravené: tvorca
+  na webe opúšťal miestnosť vysielačky (v12 restricted potrebuje pozývajúceho), vypnutie neodpojilo, pomalé
+  zavesenie, Android nezachytil vypnutie z iného zariadenia. iPhone nebol testovaný: lokálne nie je Xcode ani
+  simulátor a nie je zariadenie; iOS b12 je zostavený v CI.
+- **Server:** pred zmenami záloha (www, PTT, celá záloha), po zmenách overené prihlásenie, registrácia s hCaptcha,
+  správy, LiveKit, healthcheck a chránené účty. Po teste záloha `backups/qa-pre-cleanup-r2701`, 27 QA miestností
+  (len s qa-2701 členmi) zmazaných s purge, účty qa-2701-a/b/c deaktivované.
+- **Buildy:** iOS 27.01.0 b12 v TestFlighte (interná skupina psst, nie na kontrolu); Android test b62 v testovacom
+  kanáli stránky; Android stabilný b63 (APK + AAB) len v `dist/android-27.01.0-b63`, nezverejnený — pred nahratím
+  do Play Console ho treba dať aj do stabilného kanála stránky (D119); web b44 nasadený; macOS b44 (podpísaný,
+  notarizovaný) a Windows b42 (CI beh 40, nepodpísaný) na stránke na stiahnutie.
+- **GitHub Actions:** použitých 6 zo 6 behov (iOS kontrola ×2, ios-provision pre Push to Talk, iOS vydanie ×2 —
+  prvé zastavila brána D122, lebo vzdialený main mal ešte 26.12.0 — a web-desktop pre Windows). CI Androidu čísluje
+  `run_number + 6` (BUILD.md).
+- **check_version:** MSI ProductVersion je číselná a stratí úvodnú nulu (27.01.0 → 27.1.0.0); MSI sa teraz
+  porovnáva číselne.

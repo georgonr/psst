@@ -1,22 +1,26 @@
 {
  "android": {
-  "version": "26.12.0",
-  "build": 60,
-  "date": "20261129",
-  "note": "psst 26.12 test: kanály, témy, okrúhle videá, zoznamy úloh, naplánované správy, Uložené, priečinky, zákaz preposielania, GIF-y, vyhľadávanie, vymazanie histórie, vlastné mená",
+  "version": "27.01.0",
+  "build": 62,
+  "date": "20261207",
+  "note": "psst 27.01.0 test — komunity, kanály, vysielačka (R-2701)",
   "dir": "test-android",
   "files": [
    {
-    "name": "psst-test-android-20261129-b60-arm64.apk",
-    "sha256": "182499aeffd197ab6311681f7b19784b8280393858faa32d7704a22cf1af85b8"
+    "name": "psst-test-android-20261207-b62-arm64.apk",
+    "sha256": "3695287ae8fad9d0b2d51a4d3be1d805912f2a4e2f1c07f46e9d608aa4c87031"
    },
    {
-    "name": "psst-test-android-20261129-b60-armv7.apk",
-    "sha256": "25b795e7eef157c980efe54f89ed8d24cf7b9e6e77ca8bc66a1418a4212d762c"
+    "name": "psst-test-android-20261207-b62-armv7.apk",
+    "sha256": "27956cefcd689dd9b73dcc5eb4fd7c8485740fac6e241b1e9bd786e1985aa862"
    },
    {
-    "name": "psst-test-android-20261129-b60-x86_64.apk",
-    "sha256": "9027adb81c30fdc8e398c0b3072fca6f07ba2aecc85d54eedefde5f047d9f0b3"
+    "name": "psst-test-android-20261207-b62-x86_64.apk",
+    "sha256": "2645b8f460dd071739abc9b167ed468027d0be09e6d5fad0b38ffd75272b0412"
+   },
+   {
+    "name": "psst-test-android-20261207-b62.aab",
+    "sha256": "31c87914555d33136aa1a0b64d802c2acc6821f7cbb27dfcf659d997b30a5680"
    }
   ]
  }

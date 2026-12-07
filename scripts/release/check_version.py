@@ -91,7 +91,13 @@ def ok(path: Path, v: str) -> bool:
     if n.endswith((".apk", ".aab")):
         return bool(ANDROID_RE.match(v))
     if n.endswith(".msi"):
-        return v == VERSION or v.startswith(VERSION + ".")      # MSI ProductVersion may carry a 4th part
+        # MSI ProductVersion is numeric (may carry a 4th part, drops leading zeros: 27.01.0 -> 27.1.0.0)
+        try:
+            want = [int(x) for x in VERSION.split(".")]
+            got = [int(x) for x in v.split(".")]
+        except ValueError:
+            return False
+        return got[:len(want)] == want and all(x == 0 for x in got[len(want):])
     if path.is_dir() or n.endswith((".tar.gz", ".tgz")):
         return v.startswith(VERSION + "-b")
     return v == VERSION
