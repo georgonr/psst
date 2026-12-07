@@ -1,6 +1,6 @@
 # PSST iOS — one-off Apple Developer portal provisioning that the App Store Connect API cannot do itself:
 # registers the App Group group.eu.macet.psst, assigns it to eu.macet.psst(.nse/.shareextension) and enables
-# Communication Notifications. Xcode's automatic signing (with the ASC API key) does it while building a tiny
+# Communication Notifications (R-2701 F: and Push to Talk, which the ASC API cannot enable either). Xcode's automatic signing (with the ASC API key) does it while building a tiny
 # placeholder project with the same bundle IDs and entitlements. Nothing existing in the team is changed (D53).
 name: iOS provision (portal)
 
@@ -57,6 +57,7 @@ jobs:
                   aps-environment: development
                   com.apple.developer.associated-domains: [applinks:app.psst.pro]
                   com.apple.developer.usernotifications.communication: true
+                  com.apple.developer.push-to-talk: true   # R-2701 F (D133): Apple PushToTalk (vysielačka)
                   com.apple.security.application-groups: [group.eu.macet.psst]
                   keychain-access-groups: [$(AppIdentifierPrefix)eu.macet.psst]
             NSE:
