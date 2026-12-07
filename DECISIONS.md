@@ -2027,3 +2027,28 @@ v CI (kompilácia + smoke), bez snímok.
 - Postup v Azure (predplatné, `Microsoft.CodeSigning`, účet West Europe, overenie identity MACET, s.r.o. 1–30
   pracovných dní, profil Public Trust, app registration, rola **Artifact Signing Certificate Profile Signer**):
   `docs/windows-signing-azure.md`.
+
+**D142 — Stránka na stiahnutie: staršie verzie a dokumentácia (R-2701-UX F).**
+- Zbalená sekcia „Staršie verzie · Older versions“ pod aktuálnymi buildmi: na platformu (Android, Windows, macOS)
+  posledný build z najviac 3 predošlých stabilných verzií — verzia, build, dátum, veľkosť, SHA-256, pri Androide aj
+  armv7/x86_64/AAB toho buildu; len súbory, ktoré existujú. Upozornenie (SK/EN): staršie verzie nemajú novšie
+  opravy; Android sa dá vrátiť len odinštalovaním (zmaže rozhovory) — najprv zálohovať kľúč na obnovenie.
+- **Zdroj:** `downloads/history.json` (vedľa `latest.json`, verejný): `{<kľúč>: [{version, build, date, file,
+  path: "archive/<file>", size, sha256}, …]}`. `put` pri nahradení stabilného buildu presunie nahradený do histórie:
+  iná verzia než najnovší záznam → nový záznam, rovnaká → nahradí ho; 3 staršie verzie na kľúč (+ najviac 1 záznam
+  aktuálnej verzie, nezobrazuje sa). Súbory z histórie `archive_old` nikdy nezmaže.
+- **Súbory:** ostávajú v `downloads/archive/`; nginx `/download/archive/` len GET, bez výpisu, `attachment`,
+  immutable (doteraz ich nginx servoval cez všeobecné `/download/` bez týchto hlavičiek).
+- **Naplnenie raz:** `downloads.py seed-history android:59=26.11.2 android:61=26.12.0 macos:40=26.11.2
+  macos:43=26.12.0 windows:38=26.11.1 windows:41=26.12.0` (verzie: Windows b38 = 26.11.1 podľa `release/latest.json`
+  3c23234). Lokálny test na kópii zoznamu servera: 12 súborov (Android 26.12.0 b61 a 26.11.2 b59 ×4 súbory, macOS
+  b43/b40, Windows b41/b38).
+- **Kontrola:** `check-download-page.py` (aj denná CI) overí každý súbor histórie: HEAD 200 + Content-Length = size a
+  SHA-256 celým stiahnutím (streamom, ~2 GB; `--history-head` len HEAD), max. 3 staršie verzie, každá staršia než
+  aktuálny build.
+- Odkaz „Dokumentácia“ → https://psst.pro/docs/sk/, “Documentation” → https://psst.pro/docs/en/.
+
+**Otvorené:** staršie verzie Windows v histórii sú per-machine MSI (b41, b38); kto ich nainštaluje popri novom
+psst, bude mať dve inštalácie (ďalší setup.exe MSI zase odstráni). Podpis Windows čaká na Azure (D141).
+- **Nasadené:** `downloads.py`, nginx `/download/archive/` a typ `exe`, `seed-history` (12 súborov); záloha
+  `backups/ux-pre-20261207-184739`; overené celým stiahnutím SHA-256 všetkých 12 súborov histórie.
