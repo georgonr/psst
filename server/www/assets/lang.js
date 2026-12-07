@@ -5,7 +5,9 @@
   function get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
   var path = location.pathname;
-  if (path === "/" || path === "/index.html") {
+  // R-2701-UX: /docs/ (dokumentácia) vyberá jazyk rovnako ako koreň
+  var docs = path === "/docs/" || path === "/docs/index.html";
+  if (path === "/" || path === "/index.html" || docs) {
     var pref = get();
     if (pref !== "sk" && pref !== "en") {
       var langs = navigator.languages || [navigator.language || ""];
@@ -16,13 +18,13 @@
         if (l.indexOf("en") === 0) break;
       }
     }
-    location.replace("/" + pref + "/");
+    location.replace((docs ? "/docs/" : "/") + pref + "/");
     return;
   }
   document.addEventListener("click", function (ev) {
     var a = ev.target.closest && ev.target.closest("a[data-lang]");
     if (a) set(a.getAttribute("data-lang"));
   });
-  var m = path.match(/^\/(sk|en)\//);
+  var m = path.match(/^\/(?:docs\/)?(sk|en)\//);
   if (m && !get()) set(m[1]);
 })();
