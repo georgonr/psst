@@ -1,0 +1,11 @@
+Channels and topics: a channel where only admins post, with a discussion for comments under the posts. In a group, admins can show threads as topics in tabs above the messages.
+
+Chats: checklists, Saved messages, folders in the chat list, scheduled messages, clearing a chat's history and custom names for contacts.
+
+Round video messages from the front camera, and trimming a voice message before sending it.
+
+Forwarding and saving ban: admins can hide forwarding, copying and saving of messages in a chat.
+
+Search in encrypted chats on the phone (the index stays on the device, encrypted).
+
+One psst version for all platforms. Fixes and small improvements.

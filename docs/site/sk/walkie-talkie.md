@@ -1,0 +1,120 @@
+---
+title: Vysielačka
+summary: Hlasový kanál ako vysielačka – podržíte tlačidlo a ostatní pripojení vás hneď počujú; zvuk je šifrovaný end-to-end a nenahráva sa.
+screens: walkie-talkie
+---
+Vysielačka je hlasový kanál ako vysielačka: podržte tlačidlo a hovorte, ostatní vás hneď počujú. Zvuk je šifrovaný end-to-end a nenahráva sa. Hovoriť môže vždy len jeden.
+
+{{screens}}
+
+## Čo to robí
+
+- Kým držíte tlačidlo **Drž a hovor**, všetci pripojení vás počujú naživo. Keď ho pustíte, vysielanie skončí.
+- Hovoriť môže vždy len jeden. Ak stlačíte tlačidlo, keď hovorí niekto iný, ozve sa krátky obsadzovací tón a uvidíte **Hovorí** a meno.
+- Začiatok a koniec vysielania ohlási krátky tón u vás aj u ostatných.
+- Jedno vysielanie trvá najviac 60 sekúnd, potom sa samo ukončí.
+- Vysielačka je samostatná funkcia s vlastnou kartou. Môže to byť vysielačka s jedným kontaktom, izba s viacerými ľuďmi, izba pre celú komunitu alebo vysielačka zapnutá v existujúcej skupine či kanáli.
+
+## Kde to nájdete
+
+### Karta Vysielačka
+
+- **iPhone a Android:** karta **Vysielačka** v spodnej lište, vedľa Rozhovorov.
+- **Web a desktop:** položka **Vysielačka** v ľavom paneli (tam, kde sú Domov a komunity).
+
+Karta ukazuje všetky vaše vysielačky. Pri každej vidíte:
+
+- meno a obrázok;
+- kto je pripojený, napríklad **Pripojení: Ana, Ben**, alebo **Nikto nie je pripojený**;
+- **Hovorí Ana** (zvýraznené), keď práve niekto vysiela;
+- bodku, ak ste pripojení vy.
+
+Navrchu sú vysielačky, ku ktorým ste pripojení, potom tie, kde je pripojený niekto iný, a potom podľa poslednej aktivity. Pozvánky do novej vysielačky sú v zozname tiež, s tlačidlami Prijať a Odmietnuť. Pri vysielačke, ku ktorej ste sa ešte nikdy nepripojili, vidíte len **Pripojiť**, bez stavu.
+
+### Nová vysielačka
+
+Ťuknite na **+ Nová vysielačka** a vyberte:
+
+- **S jedným kontaktom** – vyberiete jednu osobu. Ak s ňou už vysielačku máte, otvorí sa tá istá, nová sa nevytvorí.
+- **Izba s viacerými ľuďmi** – vyberiete viac ľudí a zadáte názov (navrhne sa „Vysielačka“).
+- **Pre komunitu** – vyberiete komunitu a potom:
+  - **Nová izba pre celú komunitu** – zadáte názov; členovia komunity sa pripoja jedným ťuknutím;
+  - **Zapnúť v existujúcej skupine alebo kanáli** – vyberiete skupinu alebo kanál komunity.
+
+Pri voľbe **Pre komunitu** sa ponúkajú len komunity, v ktorých ste správca.
+
+Po vytvorení sa otvorí obrazovka vysielačky.
+
+### Obrazovka vysielačky
+
+- **Hore:** názov so šípkou ▾ na prepnutie na inú vysielačku a tlačidlo **Rozhovor**, ktoré otvorí textový rozhovor tej istej izby.
+- **V strede:** veľké okrúhle tlačidlo **Drž a hovor** a riadok so stavom:
+  - **Voľné** – nikto nehovorí;
+  - **Hovorí Ana** – hovorí niekto iný;
+  - **Vysielaš** – hovoríte vy;
+  - **Nepripojené** s tlačidlom **Pripojiť** – ešte nie ste pripojení.
+- Pod tým je zoznam pripojených ľudí; kto hovorí, je zvýraznený.
+- **Dole:** **Odpojiť**.
+- Správca tu má aj odkaz do nastavení, kde vysielačku vypne.
+
+Na webe a v desktopovej aplikácii môžete okrem tlačidla podržať aj **medzerník** kdekoľvek na tejto obrazovke, ak nepíšete do textového poľa.
+
+### Z profilu kontaktu
+
+V profile kontaktu (detail priameho rozhovoru alebo detail člena) je tlačidlo **Vysielačka**. Otvorí vašu vysielačku s týmto človekom, alebo ju vytvorí, ak ešte nie je.
+
+### V skupine alebo kanáli
+
+V hlavičke skupiny alebo kanála je ikona vysielačky:
+
+- ak je vysielačka zapnutá, ikona otvorí obrazovku vysielačky;
+- ak je vypnutá a ste správca, otvorí krátke vysvetlenie a tlačidlo **Zapnúť vysielačku**;
+- ak je vypnutá a nie ste správca, ikona sa nezobrazí.
+
+V priamom rozhovore sa ikona ukáže, len ak je vysielačka zapnutá; inak použite tlačidlo v profile kontaktu.
+
+## Zapnutie a vypnutie
+
+- **Pripojenie:** na obrazovke vysielačky ťuknite na **Pripojiť**. Mikrofón ostane stlmený, kým nedržíte tlačidlo. Pri prvom použití aplikácia požiada o prístup k mikrofónu.
+- **Odpojenie:** ťuknite na **Odpojiť**. Členom vysielačky ostávate, takže ju naďalej vidíte v zozname aj s tým, kto je pripojený.
+- **Zapnutie v skupine alebo kanáli:** ikona vysielačky v hlavičke → **Zapnúť vysielačku**, alebo nastavenia skupiny → **Hlas a video** → **Vysielačka**. Prepínač už nie je v časti Bezpečnosť a súkromie.
+- **Vypnutie:** ten istý prepínač v **Hlas a video**. Kto bol pripojený, toho aplikácia odpojí.
+
+## Kto to môže používať
+
+- Pripojiť sa a hovoriť môže každý člen izby, v ktorej je vysielačka zapnutá.
+- Zapnúť a vypnúť vysielačku v skupine alebo kanáli môže len správca (alebo moderátor).
+- Vysielačku pre komunitu môže vytvoriť len správca komunity.
+- Vysielačku s jedným kontaktom alebo izbu s viacerými ľuďmi si vytvorí ktokoľvek.
+
+## Platformy
+
+| Platforma | Stav |
+|---|---|
+| iPhone | Áno. Používa systémovú funkciu Apple PushToTalk: systémové tlačidlo na hovorenie a zamknutá obrazovka ukazujú vysielačku a kto hovorí. |
+| Android | Áno. Kým ste pripojení, beží na pozadí aj pri zamknutej obrazovke s trvalou notifikáciou „Vysielačka aktívna – <izba>“ s tlačidlami **Hovoriť** a **Odpojiť**. |
+| Web | Áno, len kým je okno alebo karta otvorená. Hovoríte tlačidlom alebo medzerníkom. |
+| Desktop (Windows, macOS) | Áno, rovnako ako web: len kým je okno aplikácie otvorené. |
+
+## Obmedzenia
+
+- Hovoriť môže naraz len jeden človek, najviac 60 sekúnd v kuse.
+- Počas hovoru sa k vysielačke nedá pripojiť.
+- **Web a desktop:** po zatvorení okna alebo karty ste odpojení a nič nepočujete.
+- **iPhone:** zvuk beží v rovnakom komponente ako hovory. Či prehrávanie a vysielanie fungujú aj na pozadí a pri zamknutej obrazovke, zatiaľ nie je overené na zariadení. Ak to iOS zastaví, vysielačka funguje len pri otvorenej aplikácii.
+- **Android:** kým ste pripojení, beží služba s notifikáciou; na zariadeniach s prísnou úsporou batérie môže systém aplikáciu obmedziť (viac v časti [Notifikácie](/docs/sk/notifications)).
+- Staršie verzie psst (26.12) a iné Matrix aplikácie zobrazia vysielačku ako bežný šifrovaný rozhovor; hovoriť v nej nevedia.
+
+## Súkromie: čo je šifrované a čo vidí server
+
+- **Zvuk** je šifrovaný end-to-end rovnako ako hovory (MatrixRTC a náš server LiveKit na call.psst.pro). Nenahráva sa a nikde sa neukladá.
+- Udalosti o tom, kto prebral a pustil slovo, sú šifrované.
+- **Server vidí:**
+  - že izba má vysielačku;
+  - skrytú izbu vysielačky a jej členov, kto je pripojený a kedy;
+  - kedy a kto preberá a púšťa slovo (čas a odosielateľa šifrovaných udalostí a žiadostí o prebudenie iPhonu);
+  - na iPhone systémový token PushToTalk pre každú vysielačku, ku ktorej je pripojený.
+- **Server hovorov (LiveKit)** vidí, kto a kedy vysiela zvuk, nie jeho obsah.
+- Upozornenie na iPhone pri prebudení neobsahuje žiadny obsah, len to, že niekto začal hovoriť.
+
+Viac o súkromí: [Súkromie](/docs/sk/privacy) a [Zásady ochrany súkromia](/privacy).

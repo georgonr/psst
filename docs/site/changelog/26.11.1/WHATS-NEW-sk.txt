@@ -1,0 +1,7 @@
+Miznúce správy: v detaile rozhovoru nastavíte, aby sa správy zmazali po 5 minútach, 1 hodine, 1 dni alebo 1 týždni.
+
+Ochrana obrazovky: v chránenom rozhovore psst bráni snímkam obrazovky (Android, desktop), na iPhone skryje obsah pri nahrávaní a zrkadlení a ostatným oznámi snímku obrazovky.
+
+Poloha: poslanie polohy a živé zdieľanie na 15 alebo 60 minút, len keď ju sami zdieľate.
+
+Aplikácie sú po slovensky a anglicky; ostatné jazyky telefónu dostanú angličtinu.
