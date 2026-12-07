@@ -15,7 +15,7 @@ set -uo pipefail
 PLATFORM="${1:?macos|windows}"; FILE="${2:?file}"; NOTE="${3:-}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 NAME="$(basename "$FILE")"
-[[ "$NAME" =~ ^psst-$PLATFORM-([0-9]{8})-b([0-9]+)\.(dmg|msi)$ ]] || { echo "$NAME does not follow psst-$PLATFORM-<date>-b<N>" >&2; exit 2; }
+[[ "$NAME" =~ ^psst-$PLATFORM-([0-9]{8})-b([0-9]+)(-setup\.exe|\.dmg|\.msi)$ ]] || { echo "$NAME does not follow psst-$PLATFORM-<date>-b<N>" >&2; exit 2; }
 BUILD="${BASH_REMATCH[2]}"
 MARK="$(dirname "$FILE")/RELEASE-INCOMPLETE-$PLATFORM-b$BUILD.txt"
 fail() {

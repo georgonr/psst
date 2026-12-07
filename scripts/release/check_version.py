@@ -7,13 +7,15 @@ the repo root (e.g. 26.12.0, shown as "26.12"). Build numbers (bN) may differ pe
 
 Supported: .apk (versionName "<V>-b<N>+date" or "<V>-test-b<N>+date"), .aab (same string in the manifest), .ipa
 (CFBundleShortVersionString), .dmg (app inside, CFBundleShortVersionString; macOS only), .msi (ProductVersion via
-msiinfo from msitools), web build dir / psst-web-*.tar.gz (file "version" = "<V>-b<N> (date)").
+msiinfo from msitools), .exe (R-2701-UX, Windows NSIS setup.exe: version resource of the installer, pure Python, any
+OS), web build dir / psst-web-*.tar.gz (file "version" = "<V>-b<N> (date)").
 """
 import glob
 import os
 import plistlib
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tarfile
@@ -35,6 +37,49 @@ def aapt2():
         if root:
             found += sorted(glob.glob(os.path.join(root, "build-tools", "*", "aapt2")))
     return found[-1] if found else shutil.which("aapt2")
+
+
+def pe_version(path: Path) -> str:
+    """R-2701-UX: version of a Windows PE file (NSIS setup.exe) from its .rsrc section. Returns the ProductVersion
+    string of StringFileInfo (electron-builder writes the app version, e.g. 27.01.0) or, if missing, the numeric
+    VS_FIXEDFILEINFO product version (e.g. 27.1.0.45). The resources are in the installer stub, before the payload."""
+    with open(path, "rb") as f:
+        head = f.read(4096)
+        if head[:2] != b"MZ":
+            raise ValueError("not a PE file")
+        pe = struct.unpack_from("<I", head, 0x3C)[0]
+        f.seek(pe)
+        hdr = f.read(24)
+        if hdr[:4] != b"PE\0\0":
+            raise ValueError("no PE header")
+        nsec, opt = struct.unpack_from("<H", hdr, 6)[0], struct.unpack_from("<H", hdr, 20)[0]
+        f.seek(pe + 24 + opt)
+        table = f.read(40 * nsec)
+        for i in range(nsec):
+            name, _vs, _va, raw_size, raw_ptr = struct.unpack_from("<8sIIII", table, 40 * i)
+            if name.rstrip(b"\0") == b".rsrc":
+                f.seek(raw_ptr)
+                rsrc = f.read(raw_size)
+                break
+        else:
+            raise ValueError("no .rsrc section")
+    key = "ProductVersion".encode("utf-16le") + b"\0\0"
+    i = rsrc.find(key)
+    if i >= 6:
+        start = i - 6                                  # String: wLength, wValueLength, wType, szKey, pad, Value
+        j = i + len(key)
+        j += (-(j - start)) % 4
+        end = j
+        while end + 1 < len(rsrc) and rsrc[end:end + 2] != b"\0\0":
+            end += 2
+        v = rsrc[j:end].decode("utf-16le", "replace").strip()
+        if v:
+            return v
+    k = rsrc.find(struct.pack("<I", 0xFEEF04BD))
+    if k < 0:
+        raise ValueError("no version resource")
+    ms, ls = struct.unpack_from("<II", rsrc, k + 16)
+    return f"{ms >> 16}.{ms & 0xFFFF}.{ls >> 16}.{ls & 0xFFFF}"
 
 
 def version_of(path: Path) -> str:
@@ -77,6 +122,8 @@ def version_of(path: Path) -> str:
             sys.exit("check_version: msiinfo not found (msitools: apt-get install msitools / brew install msitools)")
         out = subprocess.run(["msiinfo", "export", str(path), "Property"], check=True, capture_output=True, text=True).stdout
         return re.search(r"^ProductVersion\t(\S+)", out, re.M).group(1)
+    if n.endswith(".exe"):
+        return pe_version(path)
     if path.is_dir():
         return (path / "version").read_text().strip()
     if n.endswith((".tar.gz", ".tgz")):
@@ -90,6 +137,17 @@ def ok(path: Path, v: str) -> bool:
     n = path.name
     if n.endswith((".apk", ".aab")):
         return bool(ANDROID_RE.match(v))
+    if n.endswith(".exe"):
+        # R-2701-UX: NSIS ProductVersion string = the app version (27.01.0); the numeric fixed version is
+        # 27.1.0.<build> — compare the first three parts numerically, the 4th is the build number
+        if v == VERSION:
+            return True
+        try:
+            want = [int(x) for x in VERSION.split(".")]
+            got = [int(x) for x in v.split(".")]
+        except ValueError:
+            return False
+        return got[:len(want)] == want and len(got) <= len(want) + 1
     if n.endswith(".msi"):
         # MSI ProductVersion is numeric (may carry a 4th part, drops leading zeros: 27.01.0 -> 27.1.0.0)
         try:

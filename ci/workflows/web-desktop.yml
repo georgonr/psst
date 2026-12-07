@@ -9,6 +9,19 @@ on:
                 description: "Branch/tag/SHA of georgonr/psst-web to build"
                 required: false
                 default: psst
+            skip_mac:
+                description: "Skip the macOS build (Windows-only verification run; nothing is published off main)"
+                type: boolean
+                required: false
+                default: false
+            old_msi_url:
+                description: "Old per-machine MSI to update from in the Windows install test"
+                required: false
+                default: https://app.psst.pro/download/archive/psst-windows-20261207-b42.msi
+            old_squirrel_run:
+                description: "Run id whose psst-desktop-windows artifact holds an old Squirrel setup.exe to update from (empty = skip)"
+                required: false
+                default: ""
     push:
         branches: [main]
         paths:
@@ -54,7 +67,8 @@ jobs:
               run: |
                   # PSST versioning (BUILD.md): build number = run number of this workflow, shared by web + desktop.
                   # Shown in Settings → Help & About (web and desktop) as e.g. "1.12.35-b12 (2026-11-15)".
-                  PKG=$(jq -r .version apps/web/package.json)
+                  # D122: one version for all platforms — from the VERSION file of georgonr/psst, not the upstream package.json
+                  PKG=$(curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/VERSION)
                   # D110: + 2 — builds b39 and b40 were made locally (no GitHub Actions run for 26.11.2), so CI numbers continue above them
                   N=$(( ${{ github.run_number }} + 2 )); D=$(date -u +%Y%m%d)
                   echo "build=$N" >> "$GITHUB_OUTPUT"; echo "date=$D" >> "$GITHUB_OUTPUT"
@@ -139,6 +153,7 @@ jobs:
     desktop-mac:
         name: Desktop macOS (universal)
         needs: web
+        if: ${{ !inputs.skip_mac }}
         runs-on: macos-15
         outputs:
             signed: ${{ steps.signing.outputs.signed }}
@@ -235,7 +250,7 @@ jobs:
             # microphone, library validation off), notarizes it with the API key (APPLE_API_*) and staples the ticket.
             - name: Build app
               working-directory: apps/desktop
-              run: pnpm run build --universal --publish never -m dmg zip -c.buildVersion=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuild=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuildDate=${{ needs.web.outputs.date }}
+              run: pnpm run build --universal --publish never -m dmg zip -c.buildVersion=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuild=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuildDate=${{ needs.web.outputs.date }} -c.extraMetadata.version=$(curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/VERSION)
               env:
                   CSC_IDENTITY_AUTO_DISCOVERY: ${{ steps.signing.outputs.signed == 'true' && 'true' || 'false' }}
                   CSC_KEY_PASSWORD: ${{ steps.signing.outputs.signed == 'true' && secrets.PSST_MAC_CERT_PASSWORD || '' }}
@@ -295,10 +310,16 @@ jobs:
                   if-no-files-found: error
                   retention-days: 30
 
+    # R-2701-UX: one per-user NSIS installer psst-windows-<date>-b<N>-setup.exe (no admin rights, never a reboot;
+    # closes and restarts psst on update) instead of the per-machine MSI + Squirrel setup.exe of b38–b42.
+    # Signed with Microsoft Artifact Signing when all six signing secrets exist (docs/windows-signing-azure.md),
+    # else unsigned as before.
     desktop-win:
-        name: Desktop Windows (x64, unsigned)
+        name: Desktop Windows (x64, per-user installer)
         needs: web
         runs-on: windows-2025
+        outputs:
+            signed: ${{ steps.signing.outputs.signed }}
         defaults:
             run:
                 shell: bash
@@ -339,20 +360,64 @@ jobs:
                   pnpm run asar-webapp
                   ls -la webapp.asar
 
-            - name: Build app (unsigned)
+            # E (R-2701-UX): Microsoft Artifact Signing only when all six secrets are set; otherwise unsigned (as before).
+            - name: Windows signing (Artifact Signing) — only with all secrets
+              id: signing
+              env:
+                  AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+                  AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+                  AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+                  ARTIFACT_SIGNING_ENDPOINT: ${{ secrets.ARTIFACT_SIGNING_ENDPOINT }}
+                  ARTIFACT_SIGNING_ACCOUNT: ${{ secrets.ARTIFACT_SIGNING_ACCOUNT }}
+                  ARTIFACT_SIGNING_PROFILE: ${{ secrets.ARTIFACT_SIGNING_PROFILE }}
+              run: |
+                  missing=""
+                  for v in AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET ARTIFACT_SIGNING_ENDPOINT ARTIFACT_SIGNING_ACCOUNT ARTIFACT_SIGNING_PROFILE; do
+                      [ -n "${!v}" ] || missing="$missing $v"
+                  done
+                  if [ -n "$missing" ]; then
+                      echo "signed=false" >> "$GITHUB_OUTPUT"
+                      echo "::warning title=Windows build is NOT signed::missing secret(s):$missing (docs/windows-signing-azure.md)"
+                      echo "Windows: **unsigned** (missing:$missing)" >> "$GITHUB_STEP_SUMMARY"
+                  else
+                      echo "signed=true" >> "$GITHUB_OUTPUT"
+                      echo "Windows: signed with Microsoft Artifact Signing (account $ARTIFACT_SIGNING_ACCOUNT, profile $ARTIFACT_SIGNING_PROFILE)" >> "$GITHUB_STEP_SUMMARY"
+                  fi
+
+            # electron-builder.ts turns azureSignOptions on only when all PSST_AZ_SIGN_* and AZURE_* values are non-empty
+            - name: Build app
               working-directory: apps/desktop
-              run: pnpm run build --publish never -w squirrel msi -c.buildVersion=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuild=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuildDate=${{ needs.web.outputs.date }}
+              run: pnpm run build --publish never -w nsis -c.buildVersion=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuild=${{ needs.web.outputs.build }} -c.extraMetadata.psstBuildDate=${{ needs.web.outputs.date }} -c.extraMetadata.version=$(curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/VERSION)
               env:
                   VARIANT_PATH: psst/build.json
+                  AZURE_TENANT_ID: ${{ steps.signing.outputs.signed == 'true' && secrets.AZURE_TENANT_ID || '' }}
+                  AZURE_CLIENT_ID: ${{ steps.signing.outputs.signed == 'true' && secrets.AZURE_CLIENT_ID || '' }}
+                  AZURE_CLIENT_SECRET: ${{ steps.signing.outputs.signed == 'true' && secrets.AZURE_CLIENT_SECRET || '' }}
+                  PSST_AZ_SIGN_ENDPOINT: ${{ steps.signing.outputs.signed == 'true' && secrets.ARTIFACT_SIGNING_ENDPOINT || '' }}
+                  PSST_AZ_SIGN_ACCOUNT: ${{ steps.signing.outputs.signed == 'true' && secrets.ARTIFACT_SIGNING_ACCOUNT || '' }}
+                  PSST_AZ_SIGN_PROFILE: ${{ steps.signing.outputs.signed == 'true' && secrets.ARTIFACT_SIGNING_PROFILE || '' }}
 
             - name: Check output
               working-directory: apps/desktop
               run: |
                   find dist -maxdepth 2 -type f | sort
-                  ls dist/squirrel-windows*/*.exe
-                  ls dist/*.msi
+                  ls dist/*-setup.exe
                   P="psst-windows-${{ needs.web.outputs.date }}-b${{ needs.web.outputs.build }}"
-                  mkdir -p out && cp dist/*.msi "out/$P.msi" && cp dist/squirrel-windows*/*.exe "out/$P-setup.exe" && ls -la out
+                  mkdir -p out && cp dist/*-setup.exe "out/$P-setup.exe" && ls -la out
+
+            - name: Verify signatures
+              if: steps.signing.outputs.signed == 'true'
+              shell: pwsh
+              working-directory: apps/desktop
+              run: |
+                  $files = @(Get-ChildItem out/*-setup.exe) + @(Get-ChildItem dist/win-unpacked -Recurse -Include *.exe, *.dll, *.node)
+                  $bad = 0
+                  foreach ($f in $files) {
+                      $s = Get-AuthenticodeSignature $f.FullName
+                      "{0,-10} {1} {2}" -f $s.Status, $f.FullName.Replace("$PWD\", ""), $s.SignerCertificate.Subject
+                      if ($s.Status -ne "Valid") { $bad++ }
+                  }
+                  if ($bad) { throw "$bad file(s) without a valid signature" }
 
             - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
               with:
@@ -361,11 +426,67 @@ jobs:
                   if-no-files-found: error
                   retention-days: 30
 
+    # R-2701-UX: on a clean Windows runner — silent install as a basic (non-admin) user, in-app update while psst runs,
+    # uninstall, update from the old per-machine MSI and (optionally) the old Squirrel setup.exe. Every step fails on
+    # exit code 3010/1641, new PendingFileRenameOperations, RebootRequired/RebootPending keys or "in use" in the logs.
+    # Publishing waits for it.
+    desktop-win-install-test:
+        name: Windows install test (no reboot)
+        needs: desktop-win
+        runs-on: windows-2025
+        timeout-minutes: 45
+        permissions:
+            contents: read
+            actions: read
+        defaults:
+            run:
+                shell: pwsh
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+              with:
+                  persist-credentials: false
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+              with:
+                  name: psst-desktop-windows
+                  path: new
+            - name: Old installers
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  OLD_MSI_URL: ${{ inputs.old_msi_url || 'https://app.psst.pro/download/archive/psst-windows-20261207-b42.msi' }}
+                  OLD_SQUIRREL_RUN: ${{ inputs.old_squirrel_run }}
+              run: |
+                  New-Item -ItemType Directory old | Out-Null
+                  $name = Split-Path $env:OLD_MSI_URL -Leaf
+                  $ok = $false
+                  foreach ($u in @($env:OLD_MSI_URL, $env:OLD_MSI_URL.Replace("/download/archive/", "/download/files/"))) {
+                      curl.exe -fsSL --retry 3 -o "old/$name" $u
+                      if ($LASTEXITCODE -eq 0) { "old MSI: $u"; $ok = $true; break }
+                  }
+                  if (-not $ok) { throw "old MSI not downloadable: $env:OLD_MSI_URL" }
+                  "OLD_MSI=$((Resolve-Path "old/$name").Path)" >> $env:GITHUB_ENV
+                  if ($env:OLD_SQUIRREL_RUN) {
+                      gh run download $env:OLD_SQUIRREL_RUN -R $env:GITHUB_REPOSITORY -n psst-desktop-windows -D old/squirrel
+                      $sq = Get-ChildItem old/squirrel -Filter *-setup.exe | Select-Object -First 1
+                      if (-not $sq) { throw "no setup.exe in run $env:OLD_SQUIRREL_RUN" }
+                      "OLD_SQUIRREL=$($sq.FullName)" >> $env:GITHUB_ENV
+                  }
+                  Get-ChildItem old -Recurse -File | ForEach-Object { "{0} {1} {2}" -f $_.Name, $_.Length, (Get-FileHash $_.FullName).Hash }
+            - name: Install / update / uninstall without reboot
+              run: |
+                  $new = (Get-ChildItem new -Filter psst-windows-*-setup.exe | Select-Object -First 1).FullName
+                  ./scripts/desktop/windows-install-test.ps1 -NewSetup $new -OutDir "$env:GITHUB_WORKSPACE/install-test" -OldMsi $env:OLD_MSI -OldSquirrel "$env:OLD_SQUIRREL"
+            - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+              if: always()
+              with:
+                  name: psst-windows-install-test
+                  path: install-test/
+                  retention-days: 30
+
     # PSST download page https://app.psst.pro/download (D59): every desktop build is uploaded right away,
     # the previous version is removed from the server, and the file served over HTTPS must match (SHA-256).
     publish-downloads:
         name: Publish to app.psst.pro/download
-        needs: [web, desktop-mac, desktop-win]
+        needs: [web, desktop-mac, desktop-win, desktop-win-install-test]
         if: github.ref == 'refs/heads/main'
         runs-on: ubuntu-latest
         steps:
@@ -388,14 +509,16 @@ jobs:
                   [ -n "$KEY" ] || { echo "::error::secret PSST_DL_UPLOAD_KEY missing"; exit 1; }
                   install -m 600 /dev/null "$RUNNER_TEMP/dl_key"; printf '%s\n' "$KEY" > "$RUNNER_TEMP/dl_key"
                   printf '%s\n' "$KNOWN" > "$RUNNER_TEMP/dl_known_hosts"
-            - name: Upload Windows MSI + macOS DMG and verify over HTTPS
+            - name: Tools for the version check (D122)
+              run: sudo apt-get install -y -qq msitools p7zip-full >/dev/null
+            - name: Upload Windows installer + macOS DMG and verify over HTTPS
               env:
                   PSST_DL_KEY: ${{ runner.temp }}/dl_key
                   PSST_DL_KNOWN_HOSTS: ${{ runner.temp }}/dl_known_hosts
                   NOTE: "Web/desktop build b${{ needs.web.outputs.build }} (${{ github.sha }})"
               run: |
                   ls -la out/*
-                  scripts/release/upload-download.sh windows "$(ls out/windows/psst-windows-*-b*.msi)" "$NOTE"
+                  scripts/release/upload-download.sh windows "$(ls out/windows/psst-windows-*-b*-setup.exe)" "$NOTE"
                   scripts/release/upload-download.sh macos "$(ls out/macos/psst-macos-*-b*.dmg)" "$NOTE"
             # D69: only a Developer ID-signed + notarized DMG loses the "how to open an unsigned app" note on the page
             - name: Mark macOS build as signed on the download page
