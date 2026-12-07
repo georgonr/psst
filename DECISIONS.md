@@ -1874,3 +1874,42 @@ pre iOS, Android a web je bajtovo zhodný (testy na každej platforme podľa rov
   - `check-download-page.py` (aj denná kontrola v CI) hlási `STALE`, ak je testovací build starší ako stabilný.
 - **Vykonané:** test b62 vyprázdnený a archivovaný. Pred zmenou bola záloha `backups/downloads-pre-dl2701-*`
   (latest*.json, index.html, downloads.py).
+
+**D137 — Vysielačka ako samostatná funkcia (R-2701-UX A).** Dopĺňa D133; PushToTalk na iPhone, foreground služba
+na Androide, LiveKit, slovo a prebúdzanie sa nemenia.
+- **Značka miestnosti:** miestnosť vytvorená z karty Vysielačka má v `initial_state` stav `eu.macet.psst.walkie`
+  (state_key "", `{"kind":"direct|group|community","version":1}`). Hovorí len „vznikla ako vysielačka“; 26.12 ju
+  ukazuje ako obyčajný šifrovaný rozhovor.
+- **Karta „Vysielačka“** (iPhone, Android: dolná lišta; web/desktop: položka v ľavom paneli, `#/walkie`): každá
+  miestnosť, kde som členom a jej `eu.macet.psst.ptt` má `enabled:true` (nové vysielačky aj skupiny/kanály, kde ju
+  správca zapol), plus pozvánky do miestností so značkou (Prijať/Odmietnuť). Nikdy nie skryté PTT miestnosti.
+  Riadok: kto je pripojený (platné členstvo MatrixRTC v PTT miestnosti), kto hovorí (držiteľ slova), bodka, ak som
+  pripojený. Poradie: kde som pripojený, kde je niekto pripojený, posledná aktivita.
+- **„+ Nová vysielačka“ = dva kroky jednou akciou:** (1) `createRoom` so značkou, (2) existujúce zapnutie z D133
+  (skrytá PTT miestnosť + `eu.macet.psst.ptt`). Ak krok 2 zlyhá, dokončí ho tvorca alebo správca pri otvorení.
+  - **S jedným kontaktom:** `trusted_private_chat`, `is_direct`, `m.direct`; existujúca 1:1 vysielačka s tým istým
+    človekom sa použije znova.
+  - **Izba s viacerými ľuďmi:** `private_chat` s menom (návrh „Vysielačka“).
+  - **Pre komunitu:** nová miestnosť `restricted` na komunitu s `m.space.parent` (canonical) a `m.space.child` v
+    komunite, alebo zapnutie v existujúcej skupine/kanáli. Ponúkajú sa len komunity a miestnosti, kde mám
+    úroveň ≥ 50.
+  - Server nemá adresár používateľov (D88), výber kontaktu preto hľadá presné meno účtu.
+- **Obrazovka vysielačky:** prepínač vysielačiek, „Rozhovor“ (textový chat tej istej miestnosti), veľké tlačidlo
+  „Drž a hovor“ (web/desktop aj medzerník mimo textového poľa), stav „Nepripojené“ / „Voľné“ / „Hovorí X“ /
+  „Vysielaš“, zoznam pripojených (hovoriaci zvýraznený), „Odpojiť“, pre správcu odkaz na nastavenia.
+- **Ďalšie vstupy:** tlačidlo „Vysielačka“ v profile kontaktu (1:1); ikona antény v hlavičke skupiny/kanála (zapnutá →
+  obrazovka; vypnutá a som správca → jedno ťuknutie zapne). Prepínač sa presunul z „Zabezpečenie a súkromie“ do
+  „Hlas a video“ (web: „Zvuk a video“).
+- **Zmena oproti D133 (A0.4):** „Odpojiť“ opustí len reláciu MatrixRTC, členstvo v skrytej PTT miestnosti ostáva,
+  aby karta ukazovala, kto je pripojený a kto hovorí. PTT miestnosť sa opustí s rodičovskou miestnosťou alebo keď
+  správca vysielačku vypne. Pravidlo upozornení `{"actions":[]}` udalosti slova stíši.
+- **Server:** Synapse `room_prejoin_state.additional_event_types: [eu.macet.psst.walkie]`, aby pozvánka niesla
+  značku (záloha `backups/ux-pre-20261207-184739`, overené na pozvánke).
+- **Metadáta – pravdivo (dopĺňa D133):** server navyše vidí druh vysielačky (`direct`/`group`/`community`) v
+  nešifrovanom stave miestnosti a v pozvánke, a že členovia ostávajú v PTT miestnosti aj po odpojení (teda vidí
+  dlhodobo, kto má vysielačku, nielen kto je práve pripojený). Ostatné ako D133: kto je kedy pripojený, kedy kto
+  preberá slovo, PTT tokeny iPhonov; obsah zvuku nie.
+- **Staré klienty:** 26.12 (web aj Android b60) otvorí vysielačky aj PTT miestnosti bez pádu; PTT miestnosť, do
+  ktorej sa člen dostal na 27.01, ukazuje ako rozhovor „Vysielačka“ s nedešifrovateľnými udalosťami slova (len
+  kozmetické).
+- `appstore-listing/27.01.0/APP-REVIEW-NOTE-PTT.txt` opisuje nový postup cez kartu Vysielačka.
