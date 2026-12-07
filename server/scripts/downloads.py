@@ -9,11 +9,18 @@ Runs as the dedicated user `psst-dl`, either as the forced command of its SSH ke
     ssh psst-dl@<server> status
     ssh psst-dl@<server> render
 
-or directly on the server: `sudo -u psst-dl scripts/downloads.py render`.
+or directly on the server: `sudo -u psst-dl scripts/downloads.py render`, and once (R-2701-UX):
+`sudo -u psst-dl scripts/downloads.py seed-history android:59=26.11.2 android:61=26.12.0 …` (see cmd_seed_history).
 
 put: stores the file only if the SHA-256 of what was received matches, refuses an older build, then atomically
-updates latest.json and index.html and moves the previous file of that platform to archive/ (D119: not listed, the two
-most recent older builds per platform are kept).
+updates latest.json and index.html and moves the previous file of that platform to archive/ (D119: the two most
+recent older builds per platform are kept, plus every file listed in history.json).
+
+Older versions (R-2701-UX): history.json next to latest.json is the only source of the collapsed "Staršie verzie /
+Older versions" section — per stable platform key the last build of up to 3 previous versions, newest first, each
+{version, build, date, file, path: "archive/<file>", size, sha256}. When put replaces the current stable build, the
+replaced build enters history if its version differs from the newest history entry, else it replaces that entry.
+Files listed in history.json are never pruned; nginx serves /download/archive/ read-only (not listed).
 
 Channels (D119): stable = android, android-armv7, android-x86_64, android-aab, windows, macos (latest.json);
 test = test-android, test-android-armv7, test-android-x86_64 (latest-test.json) — test builds of psst itself (same
@@ -37,6 +44,8 @@ STATE = os.path.join(ROOT, "latest.json")
 STATE_TEST = os.path.join(ROOT, "latest-test.json")     # D119/D120: test channel (test builds of psst)
 ARCHIVE = os.path.join(ROOT, "archive")                  # D119: previous builds, not listed on the page
 ARCHIVE_KEEP = 2
+HISTORY = os.path.join(ROOT, "history.json")              # R-2701-UX: older stable versions (collapsed section)
+HISTORY_KEEP = 3
 APP_DOMAIN = os.environ.get("APP_DOMAIN", "app.psst.pro")
 WEB_DOMAIN = os.environ.get("WEB_DOMAIN") or os.environ.get("SERVER_NAME") or "psst.pro"   # /privacy, /terms (D87)
 PLATFORMS = {
@@ -49,7 +58,8 @@ PLATFORMS = {
     "test-android": {"name": "psst test (Android)", "ext": "apk", "pattern": r"psst-test-android-(\d{8})-b(\d+)-arm64\.apk"},
     "test-android-armv7": {"name": "psst test armv7", "ext": "apk", "pattern": r"psst-test-android-(\d{8})-b(\d+)-armv7\.apk"},
     "test-android-x86_64": {"name": "psst test x86_64", "ext": "apk", "pattern": r"psst-test-android-(\d{8})-b(\d+)-x86_64\.apk"},
-    "windows": {"name": "Windows", "ext": "msi", "pattern": r"psst-windows-(\d{8})-b(\d+)\.msi"},
+    # R-2701-UX: per-user NSIS installer psst-windows-<date>-b<N>-setup.exe; b38–b42 were per-machine MSIs
+    "windows": {"name": "Windows", "ext": "exe", "pattern": r"psst-windows-(\d{8})-b(\d+)(?:-setup\.exe|\.msi)"},
     "macos": {"name": "macOS", "ext": "dmg", "pattern": r"psst-macos-(\d{8})-b(\d+)\.dmg"},
 }
 MAX_SIZE = 1024 * 1024 * 1024
@@ -124,8 +134,19 @@ HOWTO = {
     "android": ("Open the downloaded file. If Android asks, allow your browser to <b>install unknown apps</b> "
                 "(Settings → Apps → Special access → Install unknown apps), then tap <b>Install</b>. "
                 "New versions install over the old one; your chats stay."),
-    "windows": ("Run the installer. If Windows SmartScreen shows <i>“Windows protected your PC”</i>, click "
+    # R-2701-UX: per-user installer, no admin rights, no restart of Windows
+    "windows": ("Run the installer. It installs psst for your Windows user only, without administrator rights and "
+                "without restarting Windows; a running psst is closed and started again. If an older psst (MSI) is "
+                "installed, the installer removes it — Windows asks for permission once. Your chats stay. "
+                "If Windows SmartScreen shows <i>“Windows protected your PC”</i>, click "
                 "<b>More info</b> → <b>Run anyway</b>."),
+    "windows-sk": ("Spustite inštalátor. psst nainštaluje len pre vášho používateľa Windows, bez práv správcu a bez "
+                   "reštartu Windows; spustený psst zavrie a znova spustí. Ak je nainštalovaný starší psst (MSI), "
+                   "inštalátor ho odstráni – Windows sa raz opýta na povolenie. Rozhovory ostanú. Ak SmartScreen "
+                   "ukáže <i>„Systém Windows ochránil váš počítač“</i>, kliknite na <b>Ďalšie informácie</b> → "
+                   "<b>Spustiť aj tak</b>."),
+    "windows-msi": ("Run the installer. If Windows SmartScreen shows <i>“Windows protected your PC”</i>, click "
+                    "<b>More info</b> → <b>Run anyway</b>."),
     # signed + notarized build (CI ran `signed macos …` after notarization and stapling were verified)
     "macos": "Open the DMG and drag <b>psst</b> to Applications, then open it from Applications.",
 }
@@ -192,6 +213,8 @@ footer{margin-top:28px;color:var(--mut);font-size:14px}a{color:var(--acc)}
 .tm{font-size:12px;opacity:.85}
 .grid.one{grid-template-columns:1fr;margin-top:16px}.card.test{border-style:dashed}
 .btn.lab{background:#d08a00;color:#1a1100}
+details.older{margin-top:16px}details.older>summary{cursor:pointer;font-weight:600;font-size:18px;padding:6px 0}
+.older h3{margin:14px 0 4px;font-size:16px}.older ul{margin:4px 0;padding-left:18px}.older li{margin:8px 0}
 """
 
 
@@ -260,8 +283,50 @@ def test_card(test):
             + (f'<div class="how">{html.escape(e["note"])}</div>' if e.get("note") else "") + '</section>')
 
 
-def render(state, test=None):
+# ------------------------------------------------------------------ older versions (R-2701-UX)
+OLDER_NOTE = """<div class="warn" lang="sk"><b>Staršie verzie nemajú novšie opravy</b> (aj bezpečnostné) — inštalujte ich, len ak
+nová verzia nefunguje, a dajte nám vedieť. <b>Android:</b> staršiu verziu sa dá nainštalovať len po odinštalovaní psst,
+čo zmaže rozhovory v telefóne — najprv si zálohujte kľúč na obnovenie (Nastavenia → Šifrovanie).</div>
+<div class="warn" lang="en"><b>Older versions lack later fixes</b> (security fixes included) — install one only if the
+current version does not work for you, and tell us. <b>Android:</b> an older version installs only after uninstalling
+psst, which deletes the conversations on the phone — back up your recovery key first (Settings → Encryption).</div>"""
+OLDER_PLATFORMS = (("android", "Android", ANDROID_MORE), ("windows", "Windows", ()), ("macos", "macOS", ()))
+
+
+def older_section(state, history):
+    """R-2701-UX: collapsed list of the previous stable versions from history.json (only files that exist)."""
+    blocks = []
+    for key, name, more in OLDER_PLATFORMS:
+        cur = (state.get(key) or {}).get("version")
+        rows = []
+        for e in history.get(key, []):
+            if (cur and e.get("version") == cur) or not os.path.exists(os.path.join(ROOT, e["path"])):
+                continue
+            d = e["date"]
+            extra = []
+            for k, what in more:
+                x = next((h for h in history.get(k, []) if h["build"] == e["build"]
+                          and os.path.exists(os.path.join(ROOT, h["path"]))), None)
+                if x:
+                    extra.append(f'<li><a href="{html.escape(x["path"])}" download>{what}</a> · {human(x["size"])}'
+                                 f'<div class="sha">{html.escape(x["file"])} · SHA-256: {x["sha256"]}</div></li>')
+            rows.append(f'<li><a href="{html.escape(e["path"])}" download><b>{html.escape(shown_version(e).rstrip(" ·") or "?")}</b>'
+                        f' · build b{e["build"]}</a> · {d[:4]}-{d[4:6]}-{d[6:]} · {human(e["size"])}'
+                        f'<div class="sha">{html.escape(e["file"])} · SHA-256: {e["sha256"]}</div>'
+                        + (f'<ul>{"".join(extra)}</ul>' if extra else "") + '</li>')
+            if len(rows) == HISTORY_KEEP:
+                break
+        if rows:
+            blocks.append(f'<h3>{name}</h3><ul>{"".join(rows)}</ul>')
+    if not blocks:
+        return ""
+    return ('<details class="older card" id="older"><summary>Staršie verzie · <span lang="en">Older versions</span></summary>'
+            + OLDER_NOTE + "".join(blocks) + '</details>')
+
+
+def render(state, test=None, history=None):
     test = test or {}
+    history = load(HISTORY) if history is None else history
     cards = []
     for key in ("android", "windows", "macos"):
         p = PLATFORMS[key]
@@ -279,7 +344,9 @@ def render(state, test=None):
             f'<a class="btn" href="files/{html.escape(e["file"])}" download>Download for {p["name"]}</a>'
             f'<div class="meta">{html.escape(e["file"])}</div>'
             f'<div class="sha" title="SHA-256">SHA-256: {e["sha256"]}</div>'
-            f'<div class="how">{HOWTO[key]}</div>'
+            + (f'<div class="how">{HOWTO[key]}</div>' if key != "windows" else
+               f'<div class="how">{HOWTO["windows-msi"]}</div>' if e["file"].endswith(".msi") else
+               f'<div class="how">{HOWTO["windows"]}</div><div class="how" lang="sk">{HOWTO["windows-sk"]}</div>')
             + (MACOS_UNSIGNED if key == "macos" and not e.get("signed") else "")
             + '</section>')
     cards.insert(0, '<section class="card" id="ios"><h2>iPhone &amp; iPad</h2>' + store_badge("app-store")
@@ -295,6 +362,7 @@ def render(state, test=None):
 Prefer the browser? <a href="https://{APP_DOMAIN}/">Open psst on the web</a>.</p>
 <div class="grid">{''.join(cards)}</div>
 <div class="grid one">{test_card(test)}</div>
+{older_section(state, history)}
 <p class="lead" lang="sk"><b>Účet:</b> v appke zvoľte <b>Create account</b> (Vytvoriť účet). Účet si môže vytvoriť
 ktokoľvek od 18 rokov; ľudí v psst nájdete podľa presného mena účtu (napr. <code>jana</code>).</p>
 <p class="lead"><b>Account:</b> in the app choose <b>Create account</b>. Anyone aged 18 or over can create one; you find
@@ -305,7 +373,10 @@ a vytvorte si nový účet (Create account). Stará verzia o novej sama nevie.</
 <p class="lead"><b>Used psst before?</b> Install the new version over the old one — it opens on the sign-in screen.
 psst moved to a new server and old accounts and messages were not carried over: create a new account
 (Create account). The old version does not learn about this update by itself.</p>
+<p class="lead"><a href="https://{WEB_DOMAIN}/docs/sk/" lang="sk">Dokumentácia</a> ·
+<a href="https://{WEB_DOMAIN}/docs/en/">Documentation</a></p>
 <footer>Updated {updated} · <a href="latest.json">latest.json</a> · <a href="latest-test.json">latest-test.json</a> ·
+<a href="history.json">history.json</a> ·
 <a href="https://{WEB_DOMAIN}/privacy">Privacy Policy</a> · <a href="https://{WEB_DOMAIN}/terms">Terms</a> ·
 <a href="https://{WEB_DOMAIN}/delete-account">Delete account</a> · <a href="mailto:psst@psst.pro">psst@psst.pro</a> ·
 <a href="https://github.com/georgonr/psst">Source code (AGPL-3.0)</a><br><span class="tm">{TRADEMARKS}</span></footer>
@@ -320,9 +391,15 @@ def save_and_render(state, test=None, path=STATE):
     write_atomic(os.path.join(ROOT, "index.html"), render(stable, test).encode())
 
 
+def history_files():
+    return {e["file"] for lst in load(HISTORY).values() for e in lst}
+
+
 def archive_old():
-    """D119: files that are no longer current go to archive/ (not deleted, not listed); keep ARCHIVE_KEEP builds."""
+    """D119: files that are no longer current go to archive/ (not deleted); keep ARCHIVE_KEEP builds per file kind.
+    R-2701-UX: files listed in history.json are never deleted (they are on the page under Older versions)."""
     current = {e["file"] for st in (load(STATE), load(STATE_TEST)) for e in st.values()}
+    keep = history_files()
     os.makedirs(ARCHIVE, exist_ok=True)
     for f in os.listdir(FILES):
         if not f.startswith(".") and f not in current:
@@ -335,6 +412,8 @@ def archive_old():
             groups.setdefault(m.group(1) + m.group(3), []).append((int(m.group(2)), f))
     for items in groups.values():
         for _, f in sorted(items, reverse=True)[ARCHIVE_KEEP:]:
+            if f in keep:
+                continue
             os.unlink(os.path.join(ARCHIVE, f))
             print(f"removed old {f}")
 
@@ -384,11 +463,110 @@ def cmd_put(platform, name, sha, build, date, note_b64="", version=""):
     state[platform] = {"file": name, "sha256": sha, "build": int(build), "date": date, "size": size, "note": note,
                        **({"version": version} if version else {}),
                        "uploaded": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
+    # R-2701-UX: the replaced stable build moves into history.json (before archive_old, so it is never pruned)
+    if path == STATE and prev and prev["file"] != name and prev["build"] < int(build):
+        shift_history(platform, prev, version)
     # D119: other files of an older build of the same channel family (e.g. b58 armv7 after b59 arm64) stay listed
     # only while they belong to the current build — render() shows extra files only for the same build number
     save_and_render(state, path=path)
     archive_old()
     print(f"published {platform} b{build}: https://{APP_DOMAIN}/download/files/{name}")
+
+
+def history_entry(e, version=None):
+    return {"version": version or e.get("version") or "", "build": int(e["build"]), "date": e["date"],
+            "file": e["file"], "path": "archive/" + e["file"], "size": int(e["size"]), "sha256": e["sha256"]}
+
+
+def trim_history(lst, current_version):
+    """At most one entry of the current version (the replaced build of the same version, not shown) and
+    HISTORY_KEEP older versions, newest first."""
+    same = [e for e in lst if current_version and e.get("version") == current_version][:1]
+    older = [e for e in lst if not (current_version and e.get("version") == current_version)][:HISTORY_KEEP]
+    return sorted(same + older, key=lambda e: e["build"], reverse=True)
+
+
+def shift_history(platform, prev, current_version):
+    """R-2701-UX: the replaced stable build enters history if its version differs from the newest history entry,
+    else it replaces that entry (= the last build of each version is kept); 3 older versions per platform."""
+    hist = load(HISTORY)
+    lst = hist.get(platform, [])
+    e = history_entry(prev)
+    if lst and lst[0].get("version") == e["version"]:
+        lst[0] = e
+    else:
+        lst.insert(0, e)
+    hist[platform] = trim_history(lst, current_version or prev.get("version"))
+    write_atomic(HISTORY, (json.dumps(hist, indent=1, sort_keys=True) + "\n").encode())
+    print(f"history: {platform} b{e['build']} ({e['version'] or 'no version'}) → older versions")
+
+
+def cmd_seed_history(*args):
+    """R-2701-UX, once: build history.json from the files already on the server (files/ and archive/).
+
+        seed-history [--force] <family>:<build>=<version> ...    e.g. android:59=26.11.2 windows:38=26.11.1
+
+    family = android (covers android, android-armv7, android-x86_64, android-aab), windows, macos. Per stable key, the
+    last build of each version older than the current build (and of another version than the current one) is taken,
+    newest first, at most 3; SHA-256 and size are computed from the file, files still in files/ move to archive/.
+    Builds without a given version are skipped."""
+    force = "--force" in args
+    versions = {}
+    for a in args:
+        if a == "--force":
+            continue
+        m = re.fullmatch(r"(android|windows|macos):(\d+)=(\d{2}\.\d{1,2}\.\d+)", a)
+        if not m:
+            die(f"bad mapping {a!r}, expected e.g. android:59=26.11.2")
+        versions[(m.group(1), int(m.group(2)))] = m.group(3)
+    if os.path.exists(HISTORY) and load(HISTORY) and not force:
+        die("history.json exists — seed-history is a one-time command (use --force to rebuild it)")
+    state = load(STATE)
+    os.makedirs(ARCHIVE, exist_ok=True)
+    found = {}
+    for d in (FILES, ARCHIVE):
+        for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            for key, p in PLATFORMS.items():
+                if key.startswith("test-"):
+                    continue
+                m = re.fullmatch(p["pattern"], f)
+                if m:
+                    found.setdefault(key, {})[f] = (d, m.group(1), int(m.group(2)))
+    hist = {}
+    for key, files in sorted(found.items()):
+        family = key.split("-")[0]
+        cur = state.get(key) or {}
+        per_version = {}
+        for f, (d, date, build) in files.items():
+            if f == cur.get("file") or build >= cur.get("build", 1 << 30):
+                continue
+            v = versions.get((family, build))
+            if not v:
+                print(f"skip {f}: no version given for {family}:{build}")
+                continue
+            if v == cur.get("version"):
+                continue
+            if v not in per_version or build > per_version[v][2]:
+                per_version[v] = (f, d, build, date)
+        entries = []
+        for v, (f, d, build, date) in sorted(per_version.items(), key=lambda kv: kv[1][2], reverse=True)[:HISTORY_KEEP]:
+            src = os.path.join(d, f)
+            if d == FILES:
+                os.replace(src, os.path.join(ARCHIVE, f))
+                src = os.path.join(ARCHIVE, f)
+                print(f"moved {f} to archive/")
+            h = hashlib.sha256()
+            with open(src, "rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 20), b""):
+                    h.update(chunk)
+            entries.append({"version": v, "build": build, "date": date, "file": f, "path": "archive/" + f,
+                            "size": os.path.getsize(src), "sha256": h.hexdigest()})
+            print(f"history {key}: {v} b{build} {f}")
+        if entries:
+            hist[key] = entries
+    write_atomic(HISTORY, (json.dumps(hist, indent=1, sort_keys=True) + "\n").encode())
+    save_and_render(state)
+    print(f"seeded history.json: {sum(len(v) for v in hist.values())} files")
 
 
 def cmd_signed(platform, build, sha):
@@ -418,7 +596,7 @@ def main(argv):
     if argv and argv[0] == "ssh":   # forced command of the upload key
         argv = shlex.split(os.environ.get("SSH_ORIGINAL_COMMAND", ""))
     if not argv:
-        die("usage: put|signed|clear-test|status|render")
+        die("usage: put|signed|clear-test|status|render|seed-history")
     cmd, rest = argv[0], argv[1:]
     if cmd == "put" and len(rest) in (5, 6, 7):
         cmd_put(*rest)
@@ -426,12 +604,17 @@ def main(argv):
         cmd_signed(*rest)
     elif cmd == "clear-test" and not rest:
         cmd_clear_test()
+    elif cmd == "seed-history" and rest:
+        cmd_seed_history(*rest)
     elif cmd == "status":
-        print(json.dumps({"stable": load(STATE), "test": load(STATE_TEST)}, indent=1, sort_keys=True))
+        print(json.dumps({"stable": load(STATE), "test": load(STATE_TEST), "history": load(HISTORY)}, indent=1,
+                         sort_keys=True))
     elif cmd == "render":
         os.makedirs(FILES, exist_ok=True)
         if not os.path.exists(STATE_TEST):     # D119: the test channel exists even while it is empty
             write_atomic(STATE_TEST, b"{}\n")
+        if not os.path.exists(HISTORY):        # R-2701-UX: served next to latest.json, empty until seeded
+            write_atomic(HISTORY, b"{}\n")
         save_and_render(load())
         print("rendered")
     else:
