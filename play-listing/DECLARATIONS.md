@@ -51,6 +51,33 @@ link, and the use case.
   > The other participants would stop hearing the user in the middle of the call, or the call would drop.
 - **Video:** `https://psst.pro/video/psst-incoming-call-and-background-call.mp4`
 
+### 2a′. `microphone` — `PsstPttForegroundService` (vysielačka, od 27.01.0, R-2701 F, D133)
+
+Nový spôsob použitia existujúceho typu microphone; v Play Console ho treba pridať k deklarácii mikrofónu pri prvom
+vydaní 27.01.0. Povolenia sa nemenia (`FOREGROUND_SERVICE_MICROPHONE`, `RECORD_AUDIO` sú tam už kvôli hovorom).
+
+- **Use case:** VoIP call (push-to-talk voice). Ak formulár ponúkne vhodnejšiu položku, napr. „Other“, text je
+  rovnaký.
+- **Description:**
+  > psst groups can have a walkie-talkie (push-to-talk). When the user taps "Join" on a group's walkie-talkie, psst
+  > runs a foreground service of type microphone for as long as they stay connected, so they can hear the others and
+  > talk while holding the Talk button even when psst is in the background or the screen is locked. The microphone
+  > is muted except while the user holds the Talk button (in the app or in the notification). The service starts
+  > only after the user joins and stops as soon as they tap "Disconnect". While it runs, an ongoing notification
+  > "Walkie-talkie active – <group>" with "Talk" and "Disconnect" buttons is shown.
+- **User impact if deferred:**
+  > The user could not join the walkie-talkie: pressing Talk would send nothing and they would not hear the others.
+- **User impact if interrupted (paused/restarted):**
+  > The user would stop hearing the group and their transmission would be cut off mid-sentence; they would silently
+  > drop out of the walkie-talkie.
+- **Video:** treba nahrať nové video `https://psst.pro/video/psst-walkie-talkie-background.mp4`:
+  1. otvoriť skupinu → Vysielačka → Pripojiť → zobrazí sa notifikácia;
+  2. Domov, potom zamknúť obrazovku → v notifikácii ťuknúť Hovoriť a hovoriť, druhé zariadenie to počuje;
+  3. druhý používateľ hovorí a počuť ho aj pri zamknutej obrazovke;
+  4. Odpojiť → notifikácia zmizne.
+
+  Zatiaľ nenahraté.
+
 ### 2b. `camera` — `ElementCallForegroundService` (type camera|microphone)
 
 - **Use case:** Video call.

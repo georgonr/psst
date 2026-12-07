@@ -1,0 +1,12 @@
+psst 27.01.0 adds "Vysielačka" (walkie-talkie), a push-to-talk voice channel for group chats and channels, built on Apple's PushToTalk framework.
+
+How to test:
+1. Sign in on two devices with the demo accounts (review / review-partner) and open the same group chat.
+2. As the group admin, open the chat details and turn on "Vysielačka".
+3. In the chat, the "Vysielačka" bar appears at the top. Tap "Pripojiť" (Join) on both devices and allow the microphone.
+4. Press and hold "Podržte a hovorte" (Hold to talk), or the system Talk button, to speak to everyone connected. The other device shows who is speaking.
+
+Notes:
+- Audio is end-to-end encrypted, live only, and never recorded.
+- Push-to-talk notifications are sent only to devices that have joined that chat's walkie-talkie, and only when someone starts talking. They contain no message content.
+- Leaving with "Odpojiť" (Disconnect) leaves the system channel.
