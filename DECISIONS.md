@@ -2017,3 +2017,13 @@ v CI (kompilácia + smoke), bez snímok.
   (https://learn.microsoft.com/windows/win32/msi/reboot, https://learn.microsoft.com/windows/win32/msi/replacedinusefiles),
   msiexec návratové kódy 3010/1641 (https://learn.microsoft.com/windows/win32/msi/error-codes), electron-updater
   NsisUpdater (`/S --updated --force-run`).
+
+**D141 — Windows podpis cez Microsoft Artifact Signing, zatiaľ len príprava (R-2701-UX E).**
+- CI podpíše `psst.exe`, `.dll`, `.node`, odinštalátor aj `setup.exe` (electron-builder `win.azureSignOptions`,
+  časová pečiatka `http://timestamp.acs.microsoft.com`) len ak existujú všetky secrets `AZURE_TENANT_ID`,
+  `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `ARTIFACT_SIGNING_ENDPOINT`, `ARTIFACT_SIGNING_ACCOUNT`,
+  `ARTIFACT_SIGNING_PROFILE`; potom overí podpisy (`Get-AuthenticodeSignature` = Valid). Bez nich build ostáva
+  nepodpísaný (warning), ako doteraz.
+- Postup v Azure (predplatné, `Microsoft.CodeSigning`, účet West Europe, overenie identity MACET, s.r.o. 1–30
+  pracovných dní, profil Public Trust, app registration, rola **Artifact Signing Certificate Profile Signer**):
+  `docs/windows-signing-azure.md`.
