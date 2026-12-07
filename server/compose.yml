@@ -161,7 +161,9 @@ services:
   # web cez Web Push (VAPID, D76). Profil "sygnal" zapína deploy.sh (web push je vždy, FCM/APNs podľa kľúčov
   # v secrets/). Zvonka dostupný len cez nginx: https://chat…/_matrix/push/v1/notify
   sygnal:
-    image: docker.io/matrixdotorg/sygnal:v0.15.1
+    # PSST (R-2701 F, D133): v0.15.1 + APNs push type "pushtotalk" (server/sygnal/Dockerfile, one value added)
+    build: ./sygnal
+    image: psst-sygnal:0.15.1-ptt
     profiles: ["sygnal"]
     restart: unless-stopped
     logging: *logging
@@ -185,8 +187,10 @@ services:
     environment:
       SERVER_NAME: ${SERVER_NAME}
       WAKE_APP_IDS: ${ANDROID_PUSH_APP_IDS:-eu.macet.psst} ${WEB_PUSH_APP_ID:-eu.macet.psst.web}
+      PTT_APP_ID: eu.macet.psst.ptt   # vysielačka iPhone (R-2701 F, D133): Sygnal app s push_type pushtotalk
     volumes:
       - ./secrets/admin-run:/secrets:ro   # admin_token (UID 10001, viď admin_secrets v scripts/lib.sh)
+      - ./data/ptt:/data                  # PTT tokeny iPhonov na miestnosť (600, UID 10001)
     depends_on:
       - synapse
     networks: [psst]
