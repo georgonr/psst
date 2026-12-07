@@ -2052,3 +2052,29 @@ v CI (kompilácia + smoke), bez snímok.
 psst, bude mať dve inštalácie (ďalší setup.exe MSI zase odstráni). Podpis Windows čaká na Azure (D141).
 - **Nasadené:** `downloads.py`, nginx `/download/archive/` a typ `exe`, `seed-history` (12 súborov); záloha
   `backups/ux-pre-20261207-184739`; overené celým stiahnutím SHA-256 všetkých 12 súborov histórie.
+
+**D143 — Testy a vydanie 27.01.0 R-2701-UX (G).**
+- **Test medzi platformami** (web ↔ Android, ostrý server, dočasné účty `qa-2701ux-a…d`): nová 1:1 vysielačka (z
+  karty aj z profilu, opätovné použitie), izba so štyrmi ľuďmi (hovorí vždy len jeden, zvuk prišiel), komunitná
+  vysielačka (nová izba aj zapnutie v existujúcej), zapnutie v existujúcej skupine (ikona v hlavičke, len správca),
+  vypnutie z iného zariadenia (Android sa odpojí za 6 s, web za 0,7 s) — všetko ✔. 26.12 (web aj Android b60)
+  otvorí všetky miestnosti bez pádu. Oneskorenie stlačenie → „Hovorí“ 300–700 ms (prvé stlačenie do 1,5 s),
+  pustenie → „Voľné“ 320–410 ms.
+- **Opravené v teste:** výber kontaktu bez adresára (presné meno účtu), pozvánky do vysielačky v karte (Android),
+  pád Androidu, keď niekto hovorí, „Pre komunitu“ bez komunít (Android), 401 po vypršaní tokenu (Android, opakuje raz
+  po obnovení), karta Androidu si všimne zapnutie/vypnutie inde (obnova každých 20 s), web nezapína vypnutú
+  vysielačku znova, text „Vysielačka je vypnutá.“ (web).
+- **Q4:** ak má vlastný overený účet neoverené zariadenie, Rust SDK odmietne udalosť slova
+  (`VerifiedUserHasUnsignedDevice`). Doteraz ticho (iPhone dokonca ukazoval „Vysielaš“ s otvoreným mikrofónom).
+  Teraz Android aj iPhone slovo hneď uvoľnia a ukážu vysvetlenie s postupom. „Vysielať aj tak“ SDK pre
+  `sendRaw` neumožňuje (ignoreDeviceTrustAndResend potrebuje SendHandle z frontu správ); obchádzka = v rozhovore
+  „Odoslať správu aj tak“. Text chyby z reálneho zariadenia neoverený (inak sa ukáže všeobecné „Vysielanie zlyhalo“).
+- **Buildy:** web b45 (nasadený, záloha `backups/web-pre-b45-20261207-212321`), Windows b45 `setup.exe` (CI beh
+  47903528716, test bez reštartu ✔, na stránke), macOS b45 (lokálne, podpísaný a notarizovaný, na stránke; macOS job
+  v CI nedostal runner — kapacita GitHubu), iOS b14 (TestFlight, skupina psst, účelové texty OK), Android test b64
+  (stránka, testovací kanál), Android stabilný b65 (APK + AAB len v `dist/android-stable-b65`; pred nahratím do
+  Google Play ho treba podľa D119 najprv dať na stránku: `publish-android-page.sh stable`). Do Play Console ani App
+  Store Connect na kontrolu sa nič neposlalo. GitHub Actions: 5 behov zo 6.
+- **Upratanie:** 40 miestností testu zálohovaných (`backups/qa-2701ux-rooms-20261207-212931`) a zmazaných, účty
+  `qa-2701ux-a…d` deaktivované. Kontrola po nasadení: prihlásenie, registrácia s hCaptcha, správy, hovory
+  (LiveKit), healthcheck OK, chránené účty aktívne.
