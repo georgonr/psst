@@ -50,6 +50,26 @@ function Invoke-Wait([string]$file, [string[]]$argList, [int]$timeoutSec = 600) 
     return $p.ExitCode
 }
 
+# Runs a command line with a basic-user token (runas /trustlevel:0x20000: Administrators = deny only), like a normal
+# user whose admin rights are filtered by UAC. Returns the exit code, or $null if it did not finish.
+$script:BasicN = 0
+function Invoke-AsBasicUser([string]$cmdline, [int]$timeoutSec = 300) {
+    $script:BasicN++
+    $cmd = "$Work\basic$($script:BasicN).cmd"; $rc = "$Work\basic$($script:BasicN).rc"
+    Set-Content $cmd "@echo off`r`nwhoami /groups > `"$Work\groups$($script:BasicN).txt`"`r`n$cmdline`r`n> `"$rc`" echo %ERRORLEVEL%`r`n" -Encoding ascii
+    Say "as basic user: $cmdline"
+    & runas.exe /trustlevel:0x20000 $cmd | Out-Host
+    if ($LASTEXITCODE -ne 0) { Say "runas exit code $LASTEXITCODE"; return $null }
+    for ($i = 0; $i -lt $timeoutSec; $i++) {
+        Start-Sleep -Seconds 1
+        if (Test-Path $rc) {
+            $v = "$(Get-Content $rc -Raw -ErrorAction SilentlyContinue)".Trim()
+            if ($v -match '^\d+$') { return [int]$v }
+        }
+    }
+    return $null
+}
+
 function Get-RebootState {
     $sm = Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager" -ErrorAction SilentlyContinue
     [pscustomobject]@{
@@ -174,9 +194,13 @@ function Uninstall-New([string]$name) {
     $problems = @()
     $un = Join-Path $PerUserDir "Uninstall psst.exe"
     if (-not (Test-Path $un)) { Check-Step $name 0 @("$un missing"); return }
-    $before = Get-PsstProcesses
-    Say "running '$un' /S (psst running: $($before.Count) processes)"
-    $code = Invoke-Wait $un @("/S")
+    # a normal user uninstalls with a filtered token; psst is running (started by that user)
+    Stop-Psst
+    Invoke-AsBasicUser "start `"`" `"$(Join-Path $PerUserDir 'psst.exe')`" --no-update" 60 | Out-Null
+    if (-not (Wait-PsstFrom $PerUserDir 30)) { $problems += "could not start psst as basic user" } else { Start-Sleep -Seconds 8 }
+    Say "running '$un' /S as basic user (psst running: $(@(Get-PsstProcesses).Count) processes)"
+    $code = Invoke-AsBasicUser "`"$un`" /S" 120
+    if ($null -eq $code) { $problems += "basic-user uninstall did not report an exit code"; $code = -1 }
     # the NSIS uninstaller copies itself to %TEMP% (Un_A.exe) and returns at once: wait for that copy
     Start-Sleep -Seconds 2
     if (-not (Wait-NoProcess @("Un_A", "Un_B", "Au_") 180)) { $problems += "uninstaller still running after 180 s" }
@@ -207,27 +231,16 @@ try {
     # ------------------------------------------------------------ 1. fresh install, basic-user token
     $problems = @()
     if ($level -ne "asInvoker") { $problems += "installer requests '$level' instead of asInvoker" }
-    Set-Content "$Work\install.cmd" "@echo off`r`nwhoami /groups > $Work\groups.txt`r`n$NewSetup /S`r`necho %ERRORLEVEL%> $Work\rc.txt`r`n" -Encoding ascii
-    Say "fresh install as basic user: runas /trustlevel:0x20000 $Work\install.cmd"
-    & runas.exe /trustlevel:0x20000 "$Work\install.cmd" | Out-Host
-    $runas = $LASTEXITCODE
-    Say "runas exit code $runas"
-    $code = $null
-    for ($i = 0; $i -lt 300 -and $null -eq $code -and $runas -eq 0; $i++) {
-        Start-Sleep -Seconds 1
-        if (Test-Path "$Work\rc.txt") {
-            $rc = "$(Get-Content "$Work\rc.txt" -Raw -ErrorAction SilentlyContinue)".Trim()
-            if ($rc -match '^\d+$') { $code = [int]$rc }
-        }
-    }
-    if (Test-Path "$Work\groups.txt") {
-        Copy-Item "$Work\groups.txt" (Join-Path $OutDir "fresh-install-whoami-groups.txt")
-        $admin = Select-String -Path "$Work\groups.txt" -Pattern "BUILTIN\\Administrators" | Select-Object -First 1
+    $code = Invoke-AsBasicUser "`"$NewSetup`" /S" 300
+    $groups = "$Work\groups$($script:BasicN).txt"
+    if (Test-Path $groups) {
+        Copy-Item $groups (Join-Path $OutDir "fresh-install-whoami-groups.txt")
+        $admin = Select-String -Path $groups -Pattern "BUILTIN\\Administrators" | Select-Object -First 1
         Say "basic-user token, Administrators group: $($admin.Line)"
         if ($admin -and $admin.Line -notmatch "deny only|Group used for deny only") { $problems += "runas token still has Administrators enabled" }
     }
     if ($null -eq $code) {
-        $problems += "basic-user install did not finish (runas /trustlevel not usable here?)"
+        $problems += "basic-user install did not finish"
         $code = Run-NewSetup @("/S")
     }
     $exe = Join-Path $PerUserDir "psst.exe"
