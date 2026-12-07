@@ -2,4 +2,6 @@ Communities: bring groups and channels together under one roof. Every community 
 
 Channels: a welcome message for new members, subscriber count, mute, channel link and forwarding a post with a link to its source. Every post shows its comment count.
 
+Walkie-talkie: in a group or channel, hold the button and talk live to everyone connected — even with the phone locked.
+
 Everything stays encrypted between devices. Fixes and small improvements.

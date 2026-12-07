@@ -2,4 +2,6 @@ Komunity: spojte skupiny a kanály pod jednu strechu. Každá komunita má kaná
 
 Kanály: uvítacia správa pre nových členov, počet odberateľov, stlmenie, odkaz na kanál a preposlanie príspevku s odkazom na zdroj. Pod každým príspevkom vidíte počet komentárov.
 
+Vysielačka: v skupine alebo kanáli podržte tlačidlo a hovorte naživo so všetkými pripojenými – aj pri zamknutom telefóne.
+
 Všetko ostáva šifrované medzi zariadeniami. Opravy a drobné vylepšenia.

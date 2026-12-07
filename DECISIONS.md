@@ -1749,3 +1749,45 @@ pre iOS, Android a web je bajtovo zhodný (testy na každej platforme podľa rov
   - vyhľadávanie prežije obnovenie stránky: index je v IndexedDB `psst-search`, každý záznam je AES-GCM s náhodným
     IV a kľúčom CryptoKey, ktorý sa nedá exportovať (na účet a zariadenie). Pri odhlásení sa databáza zmaže, bez
     IndexedDB/WebCrypto ostáva v pamäti ako v 26.12.
+
+**D133 — Vysielačka (push-to-talk) v 27.01 (R-2701 F).**
+- **Zapnutie a miestnosť:** správca (úroveň ≥ 50) zapne vysielačku v skupine alebo kanáli komunity. Stav
+  `eu.macet.psst.ptt` `{"enabled":true,"room_id":"!…","version":1}` ukazuje na samostatnú skrytú miestnosť:
+  - typ `eu.macet.psst.ptt`, `restricted` pre členov rodičovskej miestnosti, šifrovaná, história `joined`;
+  - stav `eu.macet.psst.ptt_room` `{"parent":…,"version":1}`;
+  - bez `users` v právach (room v12).
+
+  Vďaka tomu vysielačka nikdy nevyzerá ako prebiehajúci hovor v skupine. 27.01 túto miestnosť skrýva vo všetkých
+  zoznamoch, vyhľadávaní aj cieľoch preposlania; staršie verzie do nej nevstúpia, a tak ju nevidia.
+- **Pripojenie:** pripojenie jedným ťuknutím nastaví pre miestnosť pravidlo upozornení `{"actions":[]}`, vstúpi do
+  miestnosti a pripojí sa do relácie MatrixRTC so stlmeným mikrofónom.
+- **Médiá:** cez existujúci Element Call widget s naším LiveKitom (call.psst.pro), rovnaké E2EE ako hovory, len zvuk,
+  nič sa nenahráva. Element Call 0.28 sa nedá spustiť stlmený, preto appky stlmia mikrofón hneď
+  (`io.element.device_mute`), Android do potvrdenia stlmí mikrofón systémovo.
+- **Slovo:** šifrované udalosti `eu.macet.psst.ptt_floor` `{"action":"take"|"release","seq":…,"version":1}`.
+  - Podržanie = take + odtlmenie + krátky tón, pustenie = release.
+  - Hovorí vždy len jeden. Kto stlačí, keď hovorí iný, počuje obsadzovací tón.
+  - Pri súbehu vyhráva skorší `origin_server_ts`.
+  - Vysielanie trvá najviac 60 s.
+- **iPhone:**
+  - framework PushToTalk (systémové tlačidlo, zamknutá obrazovka). Entitlement `com.apple.developer.push-to-talk`
+    a `UIBackgroundModes push-to-talk`. Capability Push to Talk sa cez ASC API zapnúť nedá, zapol ju workflow
+    *iOS provision* (automatický podpis, ako D53); App Store profil pre `eu.macet.psst` je nový (s push-to-talk) a
+    je v secrete `IOS_PROVISIONING_PROFILES_BASE64`.
+  - Prebudenie: po take klient zavolá `POST chat.psst.pro/_psst/ptt/wake`. psst-wake (D68) overí token,
+    členstvo a typ miestnosti a pošle cez Sygnal APNs push typu `pushtotalk` (topic `eu.macet.psst.voip-ptt`,
+    app `eu.macet.psst.ptt`) na PTT tokeny ostatných členov. Tokeny iPhony registrujú cez `/_psst/ptt/register`;
+    nie sú to Synapse pushery, ležia v `data/ptt` (600).
+  - Sygnal 0.15.1 typ `pushtotalk` nepoznal: vlastný obraz `server/sygnal/Dockerfile` pridáva len túto jednu
+    hodnotu. Žiadny nový verejný port, nginx iba nová cesta na chat.psst.pro.
+  - Zvuk beží vo WebKite (Element Call). Či ide aj na pozadí a pri zamknutej obrazovke, nie je overené na
+    zariadení. Ak nie, platí ◐: príjem a vysielanie len pri otvorenej appke.
+- **Android:** foreground služba typu microphone s trvalou notifikáciou „Vysielačka aktívna – <skupina>“ a
+  tlačidlami Hovoriť/Odpojiť, funguje na pozadí aj pri zamknutej obrazovke, kým je pripojená. Nové povolenia
+  netreba; Play deklarácia je v `play-listing/DECLARATIONS.md` §2a′.
+- **Web/desktop:** funguje, kým je okno otvorené; hovorí sa podržaním tlačidla alebo medzerníka (mimo textového
+  poľa).
+- **Metadáta – pravdivo:** server vidí, že skupina má vysielačku, jej miestnosť a členov, kto je pripojený a kedy
+  (MatrixRTC členstvo, zoznam účastníkov LiveKitu), kedy a kto preberá a púšťa slovo (čas a odosielateľ
+  šifrovaných udalostí a žiadostí o prebudenie) a PTT tokeny iPhonov na miestnosť. LiveKit vidí, kto a kedy
+  vysiela zvuk. Obsah zvuku server nevidí (E2EE) a nenahráva ho.
