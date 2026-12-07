@@ -73,14 +73,14 @@
  },
  "ios": {
   "version": "27.01.0",
-  "build": 12,
+  "build": 13,
   "date": "20261207",
-  "note": "psst 27.01.0 — komunity, kanály, vysielačka, okrúhle video, vyhľadávanie (R-2701)",
+  "note": "psst 27.01.0 b13 — ITMS-90683 fix (R-2701-FIX)",
   "dir": "ios",
   "files": [
    {
-    "name": "psst-ios-20261207-b12.ipa",
-    "sha256": "056c07617d2476f05f1f5a4d118185497fdcb78c3c207e1e0a2b5a41baf22f96"
+    "name": "psst-ios-20261207-b13.ipa",
+    "sha256": "0d3074ae915ee9e6ff917ab59125ec309954a65728ae7956c15c658d92830947"
    }
   ]
  }
