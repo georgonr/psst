@@ -1822,3 +1822,38 @@ pre iOS, Android a web je bajtovo zhodný (testy na každej platforme podľa rov
   `run_number + 6` (BUILD.md).
 - **check_version:** MSI ProductVersion je číselná a stratí úvodnú nulu (27.01.0 → 27.1.0.0); MSI sa teraz
   porovnáva číselne.
+
+**D135 — iOS: účelové texty (ITMS-90683) a zápis verzie 27.01.0 (R-2701-FIX).**
+- **Príčina ITMS-90683:** binárka volá `CLLocationManager.requestAlwaysAuthorization` (správca živej polohy z
+  upstreamu, `LiveLocationManager`), preto Apple chce `NSLocationAlwaysAndWhenInUseUsageDescription`, hoci psst
+  sama žiada len povolenie „Pri používaní“ (`requestAlwaysAuthorizationIfPossible` nikto nevolá). Kľúč je doplnený
+  v Info.plist a v `en`, `en-US`, `sk` InfoPlist.strings. Texty polohy hovoria pravdivo: len keď ju používateľ sám
+  zdieľa (aj živo), len účastníkom rozhovoru, šifrovane end-to-end — okrem verejných kanálov, tie šifrované nie sú
+  (D65).
+- **Revízia citlivých API (app aj NSE a ShareExtension):**
+
+  | API | Kde sa používa | Kľúč |
+  |---|---|---|
+  | kamera | výber média, QR prihlásenie, okrúhle video, videohovory | `NSCameraUsageDescription` |
+  | mikrofón | hlasové správy, hovory, vysielačka | `NSMicrophoneUsageDescription` |
+  | uloženie do Fotiek | — | `NSPhotoLibraryAddUsageDescription` |
+  | poloha | — | `NSLocationWhenInUseUsageDescription`, nový `…AlwaysAndWhenInUse…` |
+  | Face ID | zámok aplikácie | `NSFaceIDUsageDescription` |
+  | Bluetooth | LoRa | `NSBluetoothAlwaysUsageDescription` |
+
+  - Čítanie knižnice fotiek sa nepoužíva (PHPicker nepotrebuje povolenie). Nepoužívaný preklad
+    `NSPhotoLibraryUsageDescription` som preto z InfoPlist.strings odstránil.
+  - Kontakty, lokálna sieť/Bonjour, rozpoznávanie reči, kalendár a sledovanie sa nepoužívajú a nič sa pre ne nepridáva.
+  - Push-to-talk (PushToTalk, `UIBackgroundModes` push-to-talk) a VoIP/CallKit nemajú vlastný účelový text, používajú
+    mikrofón.
+  - Rozšírenia NSE a ShareExtension nepoužívajú žiadne citlivé API.
+- **Kontrola:** `scripts/ios/check-purpose-strings.py <ipa>` overí kľúče v app aj rozšíreniach, ich preklady (en, sk)
+  a nerozbalené `$(…)`. Na b12 správne hlási chýbajúci kľúč.
+- **Verzia:** ostáva `CFBundleShortVersionString` **27.01.0**, rovnako ako ostatné platformy (D122).
+  - **Apple:** TN2420 (developer.apple.com/library/archive/technotes/tn2420) vyžaduje len čísla a bodky, najviac tri
+    zložky a najviac 18 znakov. O úvodných nulách nehovorí nič a nehovorí ani o normalizácii.
+  - **Skutočnosť:** App Store Connect build 12 s „27.01.0“ prijal (stav VALID). Predbežnú verziu vedie doslovne ako
+    „27.01.0“ (ASC API `preReleaseVersions`). Nastavenia → O aplikácii aj úvodná obrazovka čítajú reťazec z
+    Info.plist, teda „27.01.0“.
+  - **27.1.0:** zobrazenie „27.1.0“ som v ASC nenašiel. Ak sa objaví inde (napríklad v e-maile Apple alebo v
+    aplikácii TestFlight), ide o normalizáciu na strane Apple. Appka a obchod verziu nemenia.
