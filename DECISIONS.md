@@ -1913,3 +1913,22 @@ na Androide, LiveKit, slovo a prebúdzanie sa nemenia.
   ktorej sa člen dostal na 27.01, ukazuje ako rozhovor „Vysielačka“ s nedešifrovateľnými udalosťami slova (len
   kozmetické).
 - `appstore-listing/27.01.0/APP-REVIEW-NOTE-PTT.txt` opisuje nový postup cez kartu Vysielačka.
+
+**D138 — UX opravy 27.01.0 (R-2701-UX B).** Prehliadka hlavných obrazoviek (web Playwright, Android emulátor) v
+svetlom aj tmavom režime; snímky pred/po v `docs/ux-2701/{web,android}/` (web 48, Android 53). iPhone len simulátor
+v CI (kompilácia + smoke), bez snímok.
+- **Filtrovacie čipy (WCAG AA):** rámik nevybraného čipu mal 1,76 : 1 voči pozadiu (svetlý aj tmavý).
+  - Android: `borderInteractivePrimary` → 3,50 : 1 svetlý, 3,51 : 1 tmavý (filtre zoznamu aj PsstChip).
+  - Web: rámik ≈ 3,5 : 1, text 16,86 : 1 svetlý a 16,00 : 1 tmavý (zmerané v QA).
+  - iPhone: rámik nad 3 : 1 v oboch režimoch.
+- **Navigácia:** web v komunite riadok „← Domov“, bez karty „Komunity“ (zoznam vždy ukazuje skupiny a kanály
+  komunity), priame správy s jej členmi predvolene skryté; „Domov“ vedie domov aj z obrazovky Vysielačka.
+  Android: riadok akcií komunity sa zalomí (predtým odrezané „Správcovia“).
+- **Jazyk:** iPhone 338 reťazcov Elementu, ktoré boli v slovenskom rozhraní po anglicky (Vlákna, Hľadať,
+  Konverzácie, …), s množným číslom; iPhone „O aplikácii“ v jazyku rozhrania. Kanál „Oznámenia“ dostane meno v
+  jazyku tvorcu (Android opravený, web z prekladu `announcements_name`).
+- **Uvítacia správa:** editor na celú šírku, aspoň 4 riadky (web, iPhone).
+- **Vlákna:** ikona s popisom (tooltip) a prázdny stav s vysvetlením a „Viac v pomocníkovi“ (všetky platformy).
+- **Ostáva (◐, drobné):** Android „Pripojiť“ v zozname je len popis (pripája sa na obrazovke vysielačky), prepínač
+  vysielačky je v detaile miestnosti nízko; web „vy“ malým písmenom v zozname pripojených, text v nastaveniach
+  ešte spomína starý „pás“.
