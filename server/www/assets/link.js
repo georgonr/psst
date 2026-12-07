@@ -108,7 +108,8 @@
 
   function webLink(t) {
     if (t.kind === "user") return "https://app.psst.pro/#/user/" + t.user;
-    return "https://app.psst.pro/#/room/" + t.room + (t.event ? "/" + t.event : "");
+    var via = t.via.length ? "?" + t.via.map(function (v) { return "via=" + encodeURIComponent(v); }).join("&") : "";
+    return "https://app.psst.pro/#/room/" + t.room + (t.event ? "/" + t.event : "") + via;   // R-2701: via, as the apps
   }
 
   function $(id) { return document.getElementById(id); }
