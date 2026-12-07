@@ -51,7 +51,7 @@ jobs:
         run: |
           # BUILD.md "Číslo buildu Androidu": build = run_number + OFFSET. Local builds (b59, test b60,
           # stable b61 for 26.12) took numbers CI would reach, so the offset keeps CI above them (next run 59 → b62).
-          OFFSET=3
+          OFFSET=6
           BUILD=$(( ${{ github.run_number }} + OFFSET ))
           # guard: never at or below a published Android build (stable or test channel), versionCode must only grow
           MAX=0

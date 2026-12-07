@@ -46,7 +46,7 @@ nezverejní.
 - Android `versionCode` = `(21 000 000 + číslo) × 10 + ABI` — vždy vyššie než pôvodné `202611xxx`, nové APK sa
   nainštaluje cez staré.
 - **Číslo buildu Androidu (R-2612-STABLE):** v CI `android.yml` je číslo = `github.run_number + OFFSET`
-  (krok „Build number and date“, teraz `OFFSET=3`: ďalší beh 59 → b62). Lokálny build (`PSST_BUILD_NUMBER=N`, napr.
+  (krok „Build number and date“, teraz `OFFSET=6` od R-2701 — lokálne b62 test a b63 stabilný: ďalší beh 59 → b65). Lokálny build (`PSST_BUILD_NUMBER=N`, napr.
   testovací b60 a stabilný b61 pre 26.12) si berie číslo, ktoré by CI raz dosiahlo. Preto v tom istom commite treba
   zvýšiť `OFFSET` tak, aby ďalší beh CI dal aspoň N + 1. Číslo, a tým aj versionCode, len rastie, testovací aj stabilný
   kanál majú spoločný rad. Poistka: CI skončí chybou, ak číslo nie je vyššie než Android build v
