@@ -1976,3 +1976,44 @@ v CI (kompilácia + smoke), bez snímok.
 - **Nasadené:** psst.pro/docs (21 SK + 21 EN stránok vrátane obsahu, snímky), záloha www
   `backups/ux-pre-20261207-184739/www-src-and-served.tgz`. Oprava nginx: `/docs/<jazyk>/` nesmie presmerovať samo na
   seba (regulárny výraz vylučuje `index`).
+
+**D140 — Windows: jeden per-user inštalátor (NSIS) bez reštartu, automatická aktualizácia (R-2701-UX D).**
+- **Problém:** b38–b42 mali per-machine MSI (electron-builder `msi.perMachine: true`, `ALLUSERS=1`,
+  `C:\Program Files\psst`, UpgradeCode `{C43E4AE6-6036-5295-8D87-CC089C9A27E3}`) a vedľa neho Squirrel `setup.exe`
+  (len v CI artefakte). MSI potrebuje práva správcu, nemá CloseApplication ani spustenie po aktualizácii a pri
+  spustenom psst ho Windows Installer s /qn ukončí s 3010 (súbory sa vymenia až po reštarte). Major upgrade medzi
+  per-machine a per-user kontextom MSI nevie (FindRelatedProducts hľadá len v tom istom kontexte), takže ani
+  per-user MSI by staré inštalácie neodstránil.
+- **Rozhodnutie:** jediný Windows artefakt je `psst-windows-<RRRRMMDD>-b<N>-setup.exe` (D54) = electron-builder
+  **NSIS oneClick, `perMachine: false`** (`%LOCALAPPDATA%\Programs\psst`, manifest `asInvoker`, odinštalovanie v
+  HKCU). Inštalátor zavrie spustený psst (CHECK_APP_RUNNING podľa cesty), súbory vymení atomicky (premenovanie, nič
+  „do reštartu“), po inštalácii psst spustí (`runAfterFinish`; ticho `--force-run`). Dáta (`%APPDATA%\psst`) ostávajú
+  pri aktualizácii aj odinštalovaní. Squirrel.Windows electron-builder neodporúča a projekt nie je udržiavaný;
+  vlastné MSI s CloseApplication/WixUtil by bolo zložitejšie a stále by potrebovalo migráciu.
+- **Prechod zo starých inštalácií:** `build/installer.nsh` (customInit) spustí `build/psst-migrate.ps1`: zavrie
+  každý psst.exe mimo novej inštalácie, odinštaluje MSI podľa UpgradeCode `msiexec /x … /qn REBOOT=ReallySuppress
+  MSIRESTARTMANAGERCONTROL=Disable` (raz UAC — MSI sa inštaloval ako správca) a Squirrel (`Update.exe --uninstall
+  -s`). Pri odmietnutom UAC sa nový psst aj tak nainštaluje (log `%TEMP%\psst-install-migrate.log`).
+- **Automatická aktualizácia:** `psst-update-check.ts` (D59) na NSIS inštalácii po kliknutí na notifikáciu stiahne
+  `setup.exe` z `latest.json`, overí SHA-256 a spustí `/S --updated --force-run` (rovnako ako electron-updater
+  NsisUpdater); psst sa ukončí a nový sa spustí. Inak (MSI, macOS, chyba) otvorí stránku. Žiadny electron-updater ani
+  nové súbory na serveri.
+- **Kontrola verzie (D122):** `check_version.py` číta verziu z prostriedku verzie `setup.exe` (čistý Python, aj na
+  Linuxe): reťazec ProductVersion = VERSION, inak číselne prvé tri časti (27.1.0.<build>).
+- **Overenie v CI** (`web-desktop.yml`, job *Windows install test (no reboot)*, `scripts/desktop/windows-install-test.ps1`,
+  windows-2025), beh 47880178678 (build b44 z psst-web `psst` + R-2701-UX patch), každý krok: exit kód, nové
+  PendingFileRenameOperations, RebootRequired/RebootPending, „in use“ v MSI logoch — všetko **0 / žiadne / OK**:
+  inštalácia s tokenom bežného používateľa (runas /trustlevel:0x20000, Administrators = deny only; manifest
+  `asInvoker`) → `%LOCALAPPDATA%\Programs\psst`, HKCU; aktualizácia počas behu (`/S --updated --force-run`): staré
+  procesy zavreté, psst znova spustený; odinštalovanie počas behu (bežný používateľ), dáta ostali; z b42 MSI
+  (per-machine, spustený): MSI odinštalované, `msiexec /x` exit 0, žiadne ReplacedInUseFiles, nový psst beží; z b42
+  Squirrel (spustený): odinštalovaný, nový beží; záverečné odinštalovanie čisté.
+  Beh 47876404260 (prvý) ukázal: s plným admin tokenom (runner bez UAC) si NSIS dočasnú kópiu odinštalátora
+  (`%TEMP%\~nsuA.tmp\Un_A.exe`) označí na zmazanie po reštarte (2 položky PFRO, bez výzvy na reštart); bežný
+  používateľ (aj admin pod UAC) to urobiť nemôže, preto test odinštalováva s filtrovaným tokenom.
+  Publikovanie na stránku čaká na tento job.
+- Zdroje: electron-builder NSIS (https://www.electron.build/nsis), Squirrel.Windows
+  (https://www.electron.build/squirrel-windows — „not recommended“), Windows Installer REBOOT / ReplacedInUseFiles
+  (https://learn.microsoft.com/windows/win32/msi/reboot, https://learn.microsoft.com/windows/win32/msi/replacedinusefiles),
+  msiexec návratové kódy 3010/1641 (https://learn.microsoft.com/windows/win32/msi/error-codes), electron-updater
+  NsisUpdater (`/S --updated --force-run`).
