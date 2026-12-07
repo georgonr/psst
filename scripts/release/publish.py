@@ -72,7 +72,7 @@ def main():
     # D122: one version for all platforms — every artifact must carry the version of the VERSION file
     import subprocess
     checker = ROOT / "scripts" / "release" / "check_version.py"
-    checkable = [str(f) for f in files if f.name.endswith((".apk", ".aab", ".ipa", ".dmg", ".msi", ".tar.gz"))]
+    checkable = [str(f) for f in files if f.name.endswith((".apk", ".aab", ".ipa", ".dmg", ".msi", ".exe", ".tar.gz"))]
     if checkable and subprocess.run([sys.executable, str(checker), *checkable]).returncode != 0:
         sys.exit("version check failed (D122) — not published")
     version = (ROOT / "VERSION").read_text().strip()

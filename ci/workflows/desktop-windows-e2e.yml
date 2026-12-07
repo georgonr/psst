@@ -1,12 +1,12 @@
-# PSST Windows desktop — install the MSI and test it end-to-end against production (D60).
-# Uses the MSI of a "Web + Desktop" run (default: the latest successful one on main) and the test accounts in the
+# PSST Windows desktop — install the per-user setup.exe and test it end-to-end against production (D60, R-2701-UX).
+# Uses the installer of a "Web + Desktop" run (default: the latest successful one on main) and the test accounts in the
 # secret PSST_E2E_ACCOUNTS — fresh accounts per run: scripts/desktop/e2e-accounts.sh create (then cleanup).
 name: Desktop Windows E2E
 on:
     workflow_dispatch:
         inputs:
             run_id:
-                description: "Web + Desktop run id with the MSI (empty = latest successful)"
+                description: "Web + Desktop run id with the installer (empty = latest successful)"
                 required: false
 permissions:
     contents: read
@@ -22,21 +22,22 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
               with:
                   persist-credentials: false
-            - name: Download MSI
+            - name: Download installer
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   $run = "${{ inputs.run_id }}"
                   if (-not $run) { $run = gh run list -R $env:GITHUB_REPOSITORY --workflow web-desktop.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId' }
                   gh run download $run -R $env:GITHUB_REPOSITORY -n psst-desktop-windows -D dl
-                  $msi = Get-ChildItem dl -Recurse -Filter *.msi | Select-Object -First 1
-                  $msi.Name -match '-b(\d+)\.msi$' | Out-Null
-                  "MSI=$($msi.FullName)" >> $env:GITHUB_ENV; "BUILD=$($Matches[1])" >> $env:GITHUB_ENV
-                  "Testing $($msi.Name) from run $run" >> $env:GITHUB_STEP_SUMMARY
-            - name: Install MSI (silent)
+                  # R-2701-UX: per-user NSIS installer psst-windows-<date>-b<N>-setup.exe (b38–b42 were MSIs)
+                  $setup = Get-ChildItem dl -Recurse -Filter psst-windows-*-setup.exe | Select-Object -First 1
+                  $setup.Name -match '-b(\d+)-setup\.exe$' | Out-Null
+                  "SETUP=$($setup.FullName)" >> $env:GITHUB_ENV; "BUILD=$($Matches[1])" >> $env:GITHUB_ENV
+                  "Testing $($setup.Name) from run $run" >> $env:GITHUB_STEP_SUMMARY
+            - name: Install (silent, per user)
               run: |
-                  $p = Start-Process msiexec.exe -ArgumentList '/i', "`"$env:MSI`"", '/qn', '/l*v', "$env:RUNNER_TEMP\install.log" -Wait -PassThru
-                  if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\install.log" -Tail 50; throw "msiexec exit $($p.ExitCode)" }
+                  $p = Start-Process $env:SETUP -ArgumentList '/S' -PassThru; $null = $p.Handle; $p.WaitForExit()
+                  if ($p.ExitCode -ne 0) { throw "installer exit $($p.ExitCode)" }
                   $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs", "$env:ProgramFiles", "${env:ProgramFiles(x86)}" -Recurse -Filter psst.exe -ErrorAction SilentlyContinue | Select-Object -First 1
                   if (-not $exe) { throw "psst.exe not found after install" }
                   "EXE=$($exe.FullName)" >> $env:GITHUB_ENV

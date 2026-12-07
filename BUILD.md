@@ -37,9 +37,9 @@ nezverejní.
   číslo; lokálne buildy majú `b0` a nepublikujú sa (`publish.py` ich odmietne).
 - **Dátum** = dátum buildu v UTC, `RRRRMMDD`.
 - **Názvy súborov:** `psst-<platforma>-<RRRRMMDD>-b<číslo>[-<abi>].<prípona>`, napr.
-  `psst-android-20261115-b9-arm64.apk`, `psst-android-20261115-b9.aab`, `psst-windows-20261115-b9.msi`,
-  `psst-windows-20261115-b9-setup.exe`, `psst-macos-20261115-b9.dmg`, `psst-web-20261115-b9.tar.gz`,
-  `psst-ios-20261115-b3.ipa`. ABI: `arm64`, `armv7`, `x86_64`.
+  `psst-android-20261115-b9-arm64.apk`, `psst-android-20261115-b9.aab`, `psst-windows-20261115-b9-setup.exe`
+  (od R-2701-UX jediný inštalátor pre Windows: per-user NSIS; b38–b42 mali aj `.msi`), `psst-macos-20261115-b9.dmg`,
+  `psst-web-20261115-b9.tar.gz`, `psst-ios-20261115-b3.ipa`. ABI: `arm64`, `armv7`, `x86_64`.
 - **V appke** (Nastavenia → About / Help & About): Android `26.11.0-b9+2026-11-15` (bez medzier a zátvoriek —
   je súčasťou User-Agent), web a desktop
   `1.12.35-b9 (2026-11-15)`, iOS `26.11.0 (b3, 2026-11-15)`.
@@ -58,10 +58,13 @@ nezverejní.
 ## Stránka na stiahnutie — https://app.psst.pro/download (D59)
 
 Verejná stránka: odkazy na App Store a Google Play, aktuálna verzia Androidu (APK arm64, armv7, x86_64 a AAB),
-Windows MSI a macOS DMG — číslo buildu, dátum, veľkosť, SHA-256, návod na inštaláciu — a sekcia **Testovacia verzia
-(Android)** = testovacie buildy psst (D119, D120). Na serveri sú aktuálne súbory v `/opt/psst/server/downloads/files/`, predošlé dva
-buildy v `downloads/archive/` (nie sú na stránke), staršie v `dist/archive/`. Kanály: stabilný `latest.json`,
-testovací `latest-test.json` (v gite `release/latest.json` a `release/latest-test.json`).
+Windows inštalátor (`-setup.exe`, per-user, bez reštartu) a macOS DMG — číslo buildu, dátum, veľkosť, SHA-256, návod
+na inštaláciu — sekcia **Testovacia verzia (Android)** = testovacie buildy psst (D119, D120) a zbalená sekcia
+**Staršie verzie** (R-2701-UX: posledný build z najviac 3 predošlých stabilných verzií na platformu, zdroj
+`history.json`). Na serveri sú aktuálne súbory v `/opt/psst/server/downloads/files/`, predošlé v `downloads/archive/`
+(servované len na čítanie, bez výpisu; súbory z `history.json` sa nikdy nemažú, inak 2 posledné buildy), staršie v
+`dist/archive/`. Kanály: stabilný `latest.json`, testovací `latest-test.json` (v gite `release/latest.json` a
+`release/latest-test.json`), staršie verzie `history.json` (len na serveri).
 
 > **Pravidlo (D119): APK na stránke nikdy nesmie zaostávať za verziou v Google Play ani za verziou poslanou do
 > Google Play na kontrolu.** Preto každé vydanie Androidu pre Play (`PSST_RELEASE_CHANNEL=stable`) alebo na test

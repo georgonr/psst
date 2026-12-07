@@ -5,7 +5,8 @@
 #   platform: android, android-armv7, android-x86_64, android-aab, windows, macos (stable channel, latest.json)
 #             test-android, test-android-armv7, test-android-x86_64 (test channel, latest-test.json, D119/D120)
 #
-# - file must follow the naming convention (BUILD.md): psst-<platform>-<YYYYMMDD>-b<N>[-arm64].<apk|msi|dmg>
+# - file must follow the naming convention (BUILD.md): psst-<platform>-<YYYYMMDD>-b<N>[-arm64].<apk|dmg>; Windows
+#   (R-2701-UX) psst-windows-<YYYYMMDD>-b<N>-setup.exe (per-user NSIS installer; the old builds were .msi)
 # - upload over SSH as psst-dl (key restricted to server/scripts/downloads.py; it checks SHA-256, refuses older
 #   builds, updates the page and deletes the previous file of the platform)
 # - then downloads the file from the public URL and compares SHA-256; any mismatch → exit 1 (build fails)
@@ -26,7 +27,7 @@ NAME="$(basename "$FILE")"
 CHANNEL_JSON=latest.json; PREFIX=psst
 if [[ "$PLATFORM" == test-* ]]; then CHANNEL_JSON=latest-test.json; PREFIX=psst-test; fi
 FAMILY="${PLATFORM#test-}"; FAMILY="${FAMILY%%-*}"
-[[ "$NAME" =~ ^$PREFIX-$FAMILY-([0-9]{8})-b([0-9]+)(-arm64|-armv7|-x86_64)?\.(apk|aab|msi|dmg)$ ]] || die "$NAME does not follow the naming convention for $PLATFORM"
+[[ "$NAME" =~ ^$PREFIX-$FAMILY-([0-9]{8})-b([0-9]+)(-arm64|-armv7|-x86_64|-setup)?\.(apk|aab|msi|dmg|exe)$ ]] || die "$NAME does not follow the naming convention for $PLATFORM"
 DATE="${BASH_REMATCH[1]}"; BUILD="${BASH_REMATCH[2]}"
 # D120: every APK is psst (eu.macet.psst); a test build (versionName with "-test") only to the test channel, a release
 # build only to the stable one
