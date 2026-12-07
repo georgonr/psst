@@ -47,27 +47,27 @@
   ]
  },
  "android": {
-  "version": "26.12.0",
-  "build": 61,
-  "date": "20261201",
-  "note": "psst 26.12: kanály, témy, okrúhle videá, zoznamy úloh, naplánované správy, Uložené, priečinky, zákaz preposielania, GIF-y, vyhľadávanie, vymazanie histórie, vlastné mená; Bluetooth a poloha nie sú povinné",
+  "version": "27.01.0",
+  "build": 63,
+  "date": "20261207",
+  "note": "psst 27.01.0 — komunity, kanály, vysielačka (R-2701)",
   "dir": "android",
   "files": [
    {
-    "name": "psst-android-20261201-b61-arm64.apk",
-    "sha256": "16f4f2392b537d88e6e8506a8704f8e8773f697d0660086a158ca5c3e17f63d4"
+    "name": "psst-android-20261207-b63-arm64.apk",
+    "sha256": "4455bb13b4760bd14a88fd827fe9a7d9bdd8ac57602ded993fd750e569dff3e1"
    },
    {
-    "name": "psst-android-20261201-b61-armv7.apk",
-    "sha256": "1a857fcf4c8c50c280f1be9b8609a6e157be03e067ebb700907693bcab6378f0"
+    "name": "psst-android-20261207-b63-armv7.apk",
+    "sha256": "3114e6d0dc5671768c63a915bd44160e163efefe0cec36bc220c567d268a9bd4"
    },
    {
-    "name": "psst-android-20261201-b61-x86_64.apk",
-    "sha256": "4b814144f8045a639a7cd11618b911c66493f21d37e82001d6a23bad9446a6e6"
+    "name": "psst-android-20261207-b63-x86_64.apk",
+    "sha256": "b7e9220f55b3ef6f28472c49e7c5b80ac37b29a3aef1abd5821f7a9a212988b3"
    },
    {
-    "name": "psst-android-20261201-b61.aab",
-    "sha256": "549e0e234284d01bdfa1ff3daae06001a05b09d4c0498ccbe74eb098981cac7c"
+    "name": "psst-android-20261207-b63.aab",
+    "sha256": "9df9948f90e687dca8feecaea1be44adff43faa9c0e0a7d6d9300533253b47c7"
    }
   ]
  },

@@ -5,6 +5,7 @@ Runs as the dedicated user `psst-dl`, either as the forced command of its SSH ke
 
     ssh psst-dl@<server> put <platform> <file name> <sha256> <build> <YYYYMMDD> <note-base64>  < file
     ssh psst-dl@<server> signed macos <build> <sha256>     (D69: build is Developer ID-signed + notarized)
+    ssh psst-dl@<server> clear-test                   (D136: empty the test channel, files to archive/)
     ssh psst-dl@<server> status
     ssh psst-dl@<server> render
 
@@ -404,16 +405,27 @@ def cmd_signed(platform, build, sha):
     print(f"marked {platform} b{build} as signed + notarized")
 
 
+def cmd_clear_test():
+    """D136: the test channel must never be older than stable. Empties latest-test.json (the page shows "No test
+    version yet") and moves the test files to archive/ (kept like any older build)."""
+    write_atomic(STATE_TEST, b"{}\n")
+    save_and_render(load(STATE), test={})
+    archive_old()
+    print("test channel cleared")
+
+
 def main(argv):
     if argv and argv[0] == "ssh":   # forced command of the upload key
         argv = shlex.split(os.environ.get("SSH_ORIGINAL_COMMAND", ""))
     if not argv:
-        die("usage: put|signed|status|render")
+        die("usage: put|signed|clear-test|status|render")
     cmd, rest = argv[0], argv[1:]
     if cmd == "put" and len(rest) in (5, 6, 7):
         cmd_put(*rest)
     elif cmd == "signed" and len(rest) == 3:
         cmd_signed(*rest)
+    elif cmd == "clear-test" and not rest:
+        cmd_clear_test()
     elif cmd == "status":
         print(json.dumps({"stable": load(STATE), "test": load(STATE_TEST)}, indent=1, sort_keys=True))
     elif cmd == "render":

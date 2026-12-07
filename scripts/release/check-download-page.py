@@ -9,7 +9,7 @@ manifest: dist/latest.json (local, default when it exists) or release/latest.jso
 test manifest: release/latest-test.json (test builds of psst, D119/D120) — or the "test-android" entry of dist/latest.json.
 Rule (D119): the APK on the page must never be behind the build that is in Google Play or sent to Google Play
 review (every such build is published by sign-release.sh → release/latest.json). For each file: the page must show
-the same build with the same SHA-256, or a newer build.
+the same build with the same SHA-256, or a newer build. D136: the test channel is empty or not older than stable.
 """
 import json
 import subprocess
@@ -82,6 +82,13 @@ def main():
             print("BEHIND  [test] the page has no latest-test.json"); bad += 1
     if page_test is not None:
         bad += compare(test, page_test, TEST, "test")
+        # DL-2701 (D136): the test channel must never offer an older build than the stable channel
+        page_stable = fetch("latest.json")
+        if "android" in page_stable and "test-android" in page_test \
+                and page_test["test-android"]["build"] < page_stable["android"]["build"]:
+            print(f"STALE   [test] test-android b{page_test['test-android']['build']} is older than stable "
+                  f"b{page_stable['android']['build']} — clear it: scripts/release/clear-test-channel.sh")
+            bad += 1
     print(f"compared {src} (+ test channel) with {BASE}")
     sys.exit(1 if bad else 0)
 

@@ -1858,3 +1858,19 @@ pre iOS, Android a web je bajtovo zhodný (testy na každej platforme podľa rov
   - **27.1.0:** „27.1.0“ je len v e-mailoch App Store Connect. Príklad: e-mail k ITMS-90683 z 7. 12. 2026 12:51
     „Version 27.1.0, Build 12“. Apple v e-mailoch zobrazuje verziu číselne normalizovanú. V App Store Connect a v
     appke ostáva 27.01.0, preto sa nič nemení.
+
+**D136 — Android 27.01.0 b63 v stabilnom kanáli; testovací kanál nikdy starší ako stabilný (DL-2701).**
+- **Stabilný kanál:** 27.01.0 b63 (APK arm64, armv7, x86_64 a AAB) cez `publish-android-page.sh stable`. Každý súbor
+  je stiahnutý cez HTTPS a porovnaný podľa SHA-256.
+  - Podpis všetkých APK aj AAB = kľúč Play `3A:64:28:CF…:38:99` (apksigner v3, keytool).
+  - b61 je v `downloads/archive/` aj v `dist/archive/android/`.
+  - Do Play Console sa nič neposlalo. AAB b63 je pripravené na nahratie majiteľom podľa D119 (stránka už má b63).
+- **Pravidlo (dopĺňa D119/D120):** testovací kanál nesmie ponúkať starší build ako stabilný.
+  - Do testovacieho kanála smie len build so značkou `-test` (D120), stabilný b63 tam teda nepatrí.
+  - Ak stabilný kanál testovací predbehne, testovací sa vyprázdni: stránka ukáže „Zatiaľ žiadna testovacia verzia“,
+    súbory idú do archívu.
+  - Nový príkaz servera `downloads.py clear-test` (aj cez kľúč psst-dl) a `scripts/release/clear-test-channel.sh`
+    (server + `dist/` + `release/latest-test.json = {}`).
+  - `check-download-page.py` (aj denná kontrola v CI) hlási `STALE`, ak je testovací build starší ako stabilný.
+- **Vykonané:** test b62 vyprázdnený a archivovaný. Pred zmenou bola záloha `backups/downloads-pre-dl2701-*`
+  (latest*.json, index.html, downloads.py).
