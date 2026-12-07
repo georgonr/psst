@@ -1855,5 +1855,6 @@ pre iOS, Android a web je bajtovo zhodný (testy na každej platforme podľa rov
   - **Skutočnosť:** App Store Connect build 12 s „27.01.0“ prijal (stav VALID). Predbežnú verziu vedie doslovne ako
     „27.01.0“ (ASC API `preReleaseVersions`). Nastavenia → O aplikácii aj úvodná obrazovka čítajú reťazec z
     Info.plist, teda „27.01.0“.
-  - **27.1.0:** zobrazenie „27.1.0“ som v ASC nenašiel. Ak sa objaví inde (napríklad v e-maile Apple alebo v
-    aplikácii TestFlight), ide o normalizáciu na strane Apple. Appka a obchod verziu nemenia.
+  - **27.1.0:** „27.1.0“ je len v e-mailoch App Store Connect. Príklad: e-mail k ITMS-90683 z 7. 12. 2026 12:51
+    „Version 27.1.0, Build 12“. Apple v e-mailoch zobrazuje verziu číselne normalizovanú. V App Store Connect a v
+    appke ostáva 27.01.0, preto sa nič nemení.
