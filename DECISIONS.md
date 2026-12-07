@@ -1680,7 +1680,10 @@ qa-2612-a/b/c (funkcie 1–12 a hovor, oboma smermi). Nájdené a opravené:
 pre iOS, Android a web je bajtovo zhodný (testy na každej platforme podľa rovnakých JSON príkladov).
 - **Vytvorenie:** `createRoom` s `creation_content.type = m.space`, `visibility: private`, prístup `public`
   („kto má odkaz“) alebo `knock` („na schválenie“), úrovne práv: písanie a stav 100, pozývanie 0 (pri `public`)
-  alebo 100. Space nemá `m.room.encryption`, lebo nenesie správy.
+  alebo 100. Zakladateľ sa do `users` nezapisuje: miestnosti verzie 12 (predvolené na psst.pro) to odmietnu, server
+  mu dá práva tvorcu sám. Server pridá space `m.room.encryption` (`encryption_enabled_by_default_for_room_type`)
+  a pri `private_chat` aj `guest_access: can_join`. Hostia sú na psst.pro vypnutí (`allow_guest_access: false`) a
+  space nenesie správy, takže to nič nemení.
 - **Oznámenia:** ku každej komunite sa hneď vytvorí kanál „Oznámenia“ / „Announcements“ s diskusiou na komentáre,
   podľa existujúceho formátu kanála (L2-A). Je šifrovaný a píšu doň len používatelia s úrovňou ≥ 50, teda
   správcovia. Vstup má `restricted` pre členov space. Space ho označuje v stave
@@ -1718,7 +1721,8 @@ pre iOS, Android a web je bajtovo zhodný (testy na každej platforme podľa rov
   ukladá do jej Oznámení. Kľúče Megolm z času pred vstupom nový člen nedostane, preto zariadenia správcov
   (úroveň ≥ 50, psst ≥ 27.01) po vstupe nového člena správu znova pošlú: s náhodným čakaním 5–60 s, najviac raz za
   10 min na miestnosť a zariadenie, s `repost_of`. Nový člen ju uvidí ako kartu (nie je neprečítaná, nenotifikuje,
-  zavretie sa pamätá lokálne); ostatní ju nevidia.
+  zavretie sa pamätá lokálne); ostatní ju nevidia. Kartu dostane len člen, ktorý vstúpil až po nastavení správy;
+  kto bol v miestnosti už vtedy, ju nedostane ani z opakovaného odoslania (oprava z testu, všetky platformy).
   - **Obmedzenie:** karta sa objaví, až keď bolo po vstupe online zariadenie niektorého správcu s 27.01. Na iOS
     to musí byť pri otvorenej miestnosti.
   - Žiadny bot ani serverový proces.
