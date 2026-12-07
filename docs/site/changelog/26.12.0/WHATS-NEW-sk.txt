@@ -1,0 +1,11 @@
+Kanály a témy: kanál, do ktorého píšu len správcovia, s diskusiou na komentáre pod príspevkami. V skupine môžu správcovia zobraziť vlákna ako témy v kartách nad správami.
+
+Rozhovory: zoznamy úloh, Uložené správy, priečinky v zozname rozhovorov, naplánované správy, vymazanie histórie rozhovoru a vlastné mená pre kontakty.
+
+Okrúhle videospráva z prednej kamery a orezanie hlasovej správy pred odoslaním.
+
+Zákaz preposielania a ukladania: správcovia môžu v rozhovore skryť preposielanie, kopírovanie a ukladanie správ.
+
+Vyhľadávanie v šifrovaných rozhovoroch v telefóne (index uložený len v zariadení, šifrovane).
+
+Jedna verzia psst pre všetky platformy. Opravy a drobné vylepšenia.

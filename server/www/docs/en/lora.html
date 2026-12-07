@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoRa · psst</title>
+<meta name="description" content="Optional short messages through your own Meshtastic LoRa radio, even without a mobile network or internet.">
+<meta name="theme-color" content="#0b0f17">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://psst.pro/docs/en/lora">
+<link rel="alternate" hreflang="sk" href="https://psst.pro/docs/sk/lora"><link rel="alternate" hreflang="en" href="https://psst.pro/docs/en/lora">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="psst">
+<meta property="og:title" content="LoRa · psst">
+<meta property="og:description" content="Optional short messages through your own Meshtastic LoRa radio, even without a mobile network or internet.">
+<meta property="og:url" content="https://psst.pro/docs/en/lora">
+<meta property="og:image" content="https://psst.pro/assets/img/og-en.png">
+<link rel="stylesheet" href="/assets/site.css?v=2701">
+<script src="/assets/lang.js" defer></script>
+</head>
+<body class="doc docs">
+<header class="doc-head"><a class="doc-logo" href="/en/"><img src="/assets/logo.svg" alt="" width="32" height="32">psst</a>
+<nav class="doc-lang" aria-label="Language / Jazyk"><a href="/docs/sk/lora" hreflang="sk" lang="sk" data-lang="sk">Slovensky</a><a href="/docs/en/lora" hreflang="en" lang="en" data-lang="en" aria-current="true">English</a></nav></header>
+<nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/docs/en/">Documentation</a> <span aria-hidden="true">›</span> <span>LoRa</span></nav>
+<main>
+<h1>LoRa</h1>
+<p class="meta">Optional short messages through your own Meshtastic LoRa radio, even without a mobile network or internet.</p>
+<p>With your own Meshtastic LoRa radio connected over Bluetooth, psst can send and receive short messages without a mobile network or internet. The feature is optional: without a radio, all of psst works as usual.</p>
+<h2 id="what-it-does">What it does</h2>
+<ul><li>Connects to your <strong>Meshtastic</strong> (LoRa) radio over Bluetooth.</li><li>Sends and receives short text messages over the radio, without internet.</li><li><strong>Direct messages</strong> between linked psst contacts are end-to-end encrypted by psst with their own keys (X25519, ChaCha20-Poly1305).</li><li>You link a contact's radio to their psst account, so you know who you are writing to over the radio.</li></ul>
+<h2 id="where-to-find-it">Where to find it</h2>
+<ul><li><strong>iPhone:</strong> the antenna button on the home screen.</li><li><strong>Android:</strong> the LoRa button in the top bar of the home screen.</li><li><strong>Linking a contact:</strong> in the details of a direct chat → <strong>Link with LoRa</strong>. psst sends a card with your public key and LoRa node number into the encrypted chat; once the contact does the same, you are linked. A contact can also be linked with a QR code on the LoRa screen.</li><li>LoRa conversations (direct messages to nodes and Meshtastic channels) are on the LoRa screen, not in the psst chat list.</li></ul>
+<h2 id="turning-it-on-and-off">Turning it on and off</h2>
+<ul><li>On the LoRa screen choose <strong>Search for radios over Bluetooth…</strong> and pick your radio. Only then does the app ask for the Bluetooth permission. On the first connection you enter the PIN shown on the radio's display.</li><li>To disconnect: LoRa screen → <strong>Disconnect</strong>, or <strong>Forget this radio</strong>.</li><li>Set the radio's <strong>region</strong> (frequency band) in the Meshtastic app; psst does not change it.</li></ul>
+<h2 id="who-can-use-it">Who can use it</h2>
+<p>Anyone with their own Meshtastic radio. Only an encrypted direct chat can be linked with LoRa, and only after the radio is connected.</p>
+<h2 id="platforms">Platforms</h2>
+<div class="table"><table><thead><tr><th scope="col">Platform</th><th scope="col">Status</th></tr></thead><tbody><tr><th scope="row">iPhone</th><td>Yes, only while the app is open.</td></tr><tr><th scope="row">Android</th><td>Yes. There is no local notification for a LoRa message while the app is in the background.</td></tr><tr><th scope="row">Web</th><td>No.</td></tr><tr><th scope="row">Desktop (Windows, macOS)</th><td>No.</td></tr></tbody></table></div>
+<h2 id="limits">Limits</h2>
+<ul><li>You need your own Meshtastic radio; psst does not sell or configure it.</li><li><strong>iPhone:</strong> the radio talks to psst only while the app is open (psst does not use Bluetooth in the background).</li><li><strong>Android:</strong> no notification for a new LoRa message while the app is in the background.</li><li>Radio messages are short (the app shows the byte count) and slow: the radio sends one packet at a time and waits for an acknowledgement.</li><li>LoRa is not available on the web or in the desktop app.</li></ul>
+<h2 id="privacy-what-is-encrypted-and-what-the-server-sees">Privacy: what is encrypted and what the server sees</h2>
+<ul><li>LoRa messages do not go through the psst server at all. The server does not even see that you sent them.</li><li>Direct messages between linked contacts are end-to-end encrypted. Other radios in the Meshtastic network see that a radio transmits, but not the content of direct messages.</li><li>Messages to a Meshtastic channel reach every radio on the same channel within range; psst encryption is not used there, only Meshtastic's (with the channel's public default key anyone can read them). A message to a node not linked with psst uses only Meshtastic encryption. The app shows for every message which encryption applies.</li><li>The private key for the radio is created on the phone and never leaves it (Android stores it encrypted with a key from the system key store).</li><li>The linking card is an encrypted message in a direct chat, like any other.</li></ul>
+<p>More: <a href="/docs/en/privacy">Privacy</a>.</p>
+<nav class="doc-pager" aria-label="Topics"><a class="prev" href="/docs/en/welcome"><span>Previous</span>Welcome message</a><a class="all" href="/docs/en/">All topics</a><a class="next" href="/docs/en/notifications"><span>Next</span>Notifications</a></nav>
+</main>
+<footer class="doc-foot"><a href="/docs/en/">Documentation</a> · <a href="/support">Help & contact</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a><br>MACET, s.r.o. · <a href="mailto:psst@psst.pro">psst@psst.pro</a> · © 2026 GEOTON</footer>
+</body>
+</html>

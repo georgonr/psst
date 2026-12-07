@@ -1,0 +1,7 @@
+Disappearing messages: in a chat's details, set messages to be deleted after 5 minutes, 1 hour, 1 day or 1 week.
+
+Screen protection: in a protected chat psst blocks screenshots (Android, desktop), hides the content on iPhone while recording or mirroring and tells the others about a screenshot.
+
+Location: send your location or share it live for 15 or 60 minutes, only when you choose to share it.
+
+The apps are in Slovak and English; other phone languages get English.

@@ -2,6 +2,8 @@ Communities: bring groups and channels together under one roof. Every community 
 
 Channels: a welcome message for new members, subscriber count, mute, channel link and forwarding a post with a link to its source. Every post shows its comment count.
 
-Walkie-talkie: in a group or channel, hold the button and talk live to everyone connected — even with the phone locked.
+Walkie-talkie: now has its own tab. Create a walkie-talkie with one contact, with several people or for a whole community, or an admin can turn it on in an existing group or channel. Connect with one tap, hold the button and talk live to everyone connected; only one person talks at a time. The list shows who is connected and who is talking. On iPhone you can also use the system Push to Talk button. Audio is end-to-end encrypted and never recorded.
 
-Everything stays encrypted between devices. Fixes and small improvements.
+Help: guides to every psst feature, right from the settings.
+
+Everything stays encrypted between devices. Fixes and small improvements to the design and translations.
