@@ -2126,3 +2126,15 @@ psst, bude mať dve inštalácie (ďalší setup.exe MSI zase odstráni). Podpis
   **Overiť:** SDK nevie overiť konkrétne iné zariadenie, preto 2-krokový návod (na tom zariadení zvoliť Overiť).
 - **Web:** neoverené druhé zariadenie vysielanie na webe neblokuje (overené); problém Q4 je len v Rust SDK (iPhone,
   Android).
+
+**D146 — iPhone: spodná lišta Rozhovory · Kanály · Vysielačka · LoRa (R-2701-IOS C).**
+- Štyri položky s ikonou aj popisom. LoRa nemá v kóde príznak, preto je vždy (doteraz celá obrazovka z antény v
+  hlavičke; tá zmizla, odkaz „LoRa“ v detaile miestnosti prepne na kartu).
+- **Kanály** = bývalá karta Elementu „Priestory“: časť Komunity (ťuknutím obrazovka komunity v karte) a časť Kanály
+  mimo mojich komunít (otvoria sa v Rozhovoroch), prázdny stav s „Nový kanál“ / „Nová komunita“. Čip „Komunity“ a
+  tlačidlo nového kanála v hlavičke zoznamu rozhovorov sú preč. Kanály sa nájdu aj bez priečinka „Kanály“ (jeden dopyt
+  na server za skupinu pri štarte, zoznam sa dopĺňa postupne).
+- **„+“** v zozname rozhovorov je menu: Nový rozhovor, Nová skupina, Nový kanál, Nová komunita, Nová vysielačka.
+- **Karta Vysielačka:** prvý riadok „+ Nová vysielačka“ (S jedným kontaktom · Izba s viacerými ľuďmi · Pre komunitu),
+  pod ním moje vysielačky; tlačidlo „Vysielačka“ v profile kontaktu ostáva.
+- Vyhľadávanie Elementu ako karta len na iOS 26 (systém ho zobrazí oddelene); inde ostáva pole hľadania v zozname.
