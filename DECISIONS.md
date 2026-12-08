@@ -2138,3 +2138,21 @@ psst, bude mať dve inštalácie (ďalší setup.exe MSI zase odstráni). Podpis
 - **Karta Vysielačka:** prvý riadok „+ Nová vysielačka“ (S jedným kontaktom · Izba s viacerými ľuďmi · Pre komunitu),
   pod ním moje vysielačky; tlačidlo „Vysielačka“ v profile kontaktu ostáva.
 - Vyhľadávanie Elementu ako karta len na iOS 26 (systém ho zobrazí oddelene); inde ostáva pole hľadania v zozname.
+
+**D147 — iPhone: každé vysielanie sa uloží ako šifrovaná hlasová správa (R-2701-IOS D).** Mení D133 („nič sa
+nenahráva“).
+- Odosielateľ nahráva lokálne v stránke Element Call (MediaRecorder na tej istej stope, ktorú posiela — žiadne druhé
+  zachytávanie, audio session PushToTalk sa nedotkne). Po pustení: dekódovanie, Ogg Opus + priebeh (waveform) cez
+  existujúci prevodník appky, odoslanie cez cestu hlasových správ časovej osi do **textovej** miestnosti vysielačky
+  (rodič), len ak je šifrovaná. Pod 0,5 s sa zahodí.
+- Značka: súbor `psst-walkie-…`, v obsahu `"eu.macet.psst.walkie_recording":{"version":1}`; iPhone ukáže ikonu
+  vysielačky, ostatné platformy bežnú hlasovú správu (odosielateľ, čas, dĺžka). Kto nebol pripojený, vidí neprehrané
+  správy a dostane bežnú notifikáciu (aj pripojení — zatiaľ sa nepotláča).
+- Ak správu zablokuje neoverené zariadenie, správa sa v rozhovore zobrazí ako neodoslaná so štandardným „Odoslať
+  aj tak“. Pri odpojení počas vysielania sa záznam stratí.
+- **Texty:** appka (nastavenia, prázdny stav), psst.pro/docs (vysielačka SK/EN) a poznámka pre Apple:
+  „Každé vysielanie sa uloží do rozhovoru ako šifrovaná hlasová správa; server vidí len metadáta.“ Dokumentácia
+  uvádza, že Android, web a desktop zatiaľ neukladajú.
+- **Preniesť neskôr na Android a web:** nešifrovaná kópia slova (web cez priame HTTP, matrix-js-sdk by šifroval) s
+  dedupe; ukladanie vysielaní so značkou; upozornenie a zoznam neoverených zariadení (Android); nové texty;
+  voliteľne Diagnostika.
