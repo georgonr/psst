@@ -69,14 +69,14 @@
  },
  "ios": {
   "version": "27.01.0",
-  "build": 14,
-  "date": "20261207",
-  "note": "27.01.0 R-2701-UX: Vysielačka tab, UX fixes, Pomocník",
+  "build": 15,
+  "date": "20261208",
+  "note": "27.01.0 b15 R-2701-IOS: zvuk vysielačky, neoverené zariadenia, spodná lišta, záznamy",
   "dir": "ios",
   "files": [
    {
-    "name": "psst-ios-20261207-b14.ipa",
-    "sha256": "9d88cf6bd7e3e8d922892ca9597ee842457df64b5f2748f8ff45c8e7a9cfa0ee"
+    "name": "psst-ios-20261208-b15.ipa",
+    "sha256": "6e00dae6567d28e7d5a1c2c5b85d71d3f08e55f439c5f41314c65076d2ba78fd"
    }
   ]
  }

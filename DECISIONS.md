@@ -2183,3 +2183,16 @@ nenahráva“).
 - **Server:** bez zmeny (len bežný alert push; VoIP časť prebieha lokálne na iPhone). 26.12 v App Store sa nedotklo.
 - Zdroje: Apple Developer Forums 787466, 763289, 774958; dokumentácia PKPushRegistryDelegate,
   `reportNewIncomingVoIPPushPayload`, „Creating a Push to Talk app“.
+
+**D149 — Testy a vydanie iOS 27.01.0 b15 (R-2701-IOS E).**
+- **Build:** iOS 27.01.0 **b15** (psst-ios `psst` = 6d0185e: A–D) v TestFlight, interná skupina psst; účelové texty OK.
+  Do App Store Connect na kontrolu nič. GitHub Actions 2/2: kompilácia 48016143010 (zlyhala na 2 chybách
+  exkluzivity v `PsstPTTGlue.swift`, opravené 6d0185e — zvyšok modulu sa preložil) a vydanie 48019938035 (OK).
+- **Testy:** `swift test` PsstPTT 87, PsstOrganize 50, PsstLab 38, PsstCallDiagnostics 17 — všetko OK. Web ↔ web
+  na ostrom serveri (dočasné účty `qa-2701ios-a…c`, potom deaktivované, miestnosti zálohované
+  `backups/qa-2701ios-rooms-20261208-091522` a zmazané): prijatá úroveň zvuku max 1,0 (priemer 0,34–0,44) oboma
+  smermi, po pustení 0; nešifrovaná udalosť slova (D145) funguje na webe b45; neoverené zariadenie web neblokuje.
+- **Neoverené:** test simulátor ↔ web (v simulátore nie je PushToTalk ani mikrofón, behy CI vyčerpané) — zvuk,
+  záznamy a spodná lišta iPhonu len na zariadení; Diagnostika (D144) ukáže, kde to padá. Oprava zvonenia (D148) nie
+  je v b15.
+- **Android, web, desktop:** bez zmeny; čo preniesť je v D147.
