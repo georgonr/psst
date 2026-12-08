@@ -1,9 +1,9 @@
 ---
 title: Vysielačka
-summary: Hlasový kanál ako vysielačka – podržíte tlačidlo a ostatní pripojení vás hneď počujú; zvuk je šifrovaný end-to-end a nenahráva sa.
+summary: Hlasový kanál ako vysielačka – podržíte tlačidlo a ostatní pripojení vás hneď počujú; zvuk je šifrovaný end-to-end; na iPhone sa každé vysielanie uloží do rozhovoru ako šifrovaná hlasová správa.
 screens: walkie-list, walkie-room, walkie-create, walkie-enable
 ---
-Vysielačka je hlasový kanál ako vysielačka: podržte tlačidlo a hovorte, ostatní vás hneď počujú. Zvuk je šifrovaný end-to-end a nenahráva sa. Hovoriť môže vždy len jeden.
+Vysielačka je hlasový kanál ako vysielačka: podržte tlačidlo a hovorte, ostatní vás hneď počujú. Zvuk je šifrovaný end-to-end. Hovoriť môže vždy len jeden. Na iPhone (od 27.01.0 b15) sa každé vysielanie uloží do textového rozhovoru tej izby ako šifrovaná hlasová správa, takže si ho prehrá aj ten, kto nebol pripojený.
 
 {{screens}}
 
@@ -19,7 +19,8 @@ Vysielačka je hlasový kanál ako vysielačka: podržte tlačidlo a hovorte, os
 
 ### Karta Vysielačka
 
-- **iPhone a Android:** karta **Vysielačka** v spodnej lište, vedľa Rozhovorov.
+- **iPhone:** karta **Vysielačka** v spodnej lište (Rozhovory · Kanály · Vysielačka · LoRa), hore **+ Nová vysielačka**; aj **+** v zozname rozhovorov → **Nová vysielačka**.
+- **Android:** karta **Vysielačka** v spodnej lište, vedľa Rozhovorov.
 - **Web a desktop:** položka **Vysielačka** v ľavom paneli (tam, kde sú Domov a komunity).
 
 Karta ukazuje všetky vaše vysielačky. Pri každej vidíte:
@@ -102,17 +103,20 @@ V priamom rozhovore sa ikona ukáže, len ak je vysielačka zapnutá; inak použ
 - Počas hovoru sa k vysielačke nedá pripojiť.
 - **Web a desktop:** po zatvorení okna alebo karty ste odpojení a nič nepočujete.
 - **iPhone:** zvuk beží v rovnakom komponente ako hovory. Či prehrávanie a vysielanie fungujú aj na pozadí a pri zamknutej obrazovke, zatiaľ nie je overené na zariadení. Ak to iOS zastaví, vysielačka funguje len pri otvorenej aplikácii.
+- **Neoverené zariadenie vo vašom účte:** na iPhone vysielačka funguje ďalej a pod tlačidlom sa ukáže upozornenie; ťuknutím uvidíte zoznam zariadení s tlačidlami **Overiť** a **Odhlásiť**. Na Androide a webe vysielanie zlyhá s vysvetlením, kým zariadenie neoveríte alebo neodhlásite.
+- **iPhone – Diagnostika:** dlhé podržanie riadku so stavom (alebo ⓘ vedľa Odpojiť) ukáže stav mikrofónu, úroveň odosielaného a prijímaného zvuku a pripojenia; text sa dá skopírovať a poslať podpore.
 - **Android:** kým ste pripojení, beží služba s notifikáciou; na zariadeniach s prísnou úsporou batérie môže systém aplikáciu obmedziť (viac v časti [Notifikácie](/docs/sk/notifications)).
 - Staršie verzie psst (26.12) a iné Matrix aplikácie zobrazia vysielačku ako bežný šifrovaný rozhovor; hovoriť v nej nevedia.
 
 ## Súkromie: čo je šifrované a čo vidí server
 
-- **Zvuk** je šifrovaný end-to-end rovnako ako hovory (MatrixRTC a náš server LiveKit na call.psst.pro). Nenahráva sa a nikde sa neukladá.
-- Udalosti o tom, kto prebral a pustil slovo, sú šifrované.
+- **Zvuk** je šifrovaný end-to-end rovnako ako hovory (MatrixRTC a náš server LiveKit na call.psst.pro). Na iPhone (od 27.01.0 b15) sa každé vysielanie uloží do rozhovoru ako šifrovaná hlasová správa (end-to-end ako ostatné správy, ikona vysielačky); server vidí len metadáta. Android, web a desktop zatiaľ vysielania neukladajú.
+- Udalosti o tom, kto prebral a pustil slovo: iPhone (od b15) ich posiela aj nešifrovane, aby vysielačku nezablokovalo neoverené zariadenie; obsahujú len „prebral/pustil“ a poradové číslo. Android, web a desktop ich posielajú šifrovane.
 - **Server vidí:**
   - že izba má vysielačku;
   - skrytú izbu vysielačky a jej členov, kto je pripojený a kedy;
-  - kedy a kto preberá a púšťa slovo (čas a odosielateľa šifrovaných udalostí a žiadostí o prebudenie iPhonu);
+  - kedy a kto preberá a púšťa slovo (čas, odosielateľa a pri nešifrovaných udalostiach z iPhonu aj „prebral/pustil“, a žiadosti o prebudenie iPhonu);
+  - pri uložených vysielaniach rovnaké metadáta ako pri hlasovej správe (odosielateľ, čas, veľkosť), nie obsah;
   - na iPhone systémový token PushToTalk pre každú vysielačku, ku ktorej je pripojený.
 - **Server hovorov (LiveKit)** vidí, kto a kedy vysiela zvuk, nie jeho obsah.
 - Upozornenie na iPhone pri prebudení neobsahuje žiadny obsah, len to, že niekto začal hovoriť.

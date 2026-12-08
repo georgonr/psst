@@ -9,4 +9,4 @@ You need the iPhone signed in as "review" and a second device signed in as "revi
 5. Lock the iPhone while connected: the system Push to Talk UI shows the walkie-talkie's name and a Talk button that transmits like the in-app button; when the partner talks, it shows the partner's name as the active speaker.
 6. "Disconnect" [Odpojiť] leaves the system channel and stops the microphone.
 
-Audio is end-to-end encrypted, live only, never recorded. Push to Talk pushes go only to iPhones connected to that walkie-talkie, when someone starts talking, and carry no message or audio content.
+Audio is end-to-end encrypted. Every transmission is also saved in the walkie-talkie's chat as an end-to-end encrypted voice message (walkie-talkie icon), so people who were not connected can play it later; the server sees only metadata. Push to Talk pushes go only to iPhones connected to that walkie-talkie, when someone starts talking, and carry no message or audio content.

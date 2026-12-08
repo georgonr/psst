@@ -18,7 +18,7 @@ Komunita spája vaše skupiny a kanály. Začína kanálom **Oznámenia**, do kt
 
 {{screens}}
 
-V zozname rozhovorov filter alebo karta **Komunity** (so súčtom neprečítaných); ťuknutím otvoríte komunitu. Novú komunitu vytvoríte tlačidlom **+** → **Nová komunita**. Na webe a v počítači sú komunity v ľavom paneli; vo vnútri komunity ľavý zoznam ukazuje jej skupiny a kanály a cez **Domov** sa vrátite späť.
+**iPhone:** karta **Kanály** v spodnej lište, časť **Komunity**. **Android:** v zozname rozhovorov filter alebo karta **Komunity** (so súčtom neprečítaných). Ťuknutím otvoríte komunitu. Novú komunitu vytvoríte tlačidlom **+** → **Nová komunita**. Na webe a v počítači sú komunity v ľavom paneli; vo vnútri komunity ľavý zoznam ukazuje jej skupiny a kanály a cez **Domov** sa vrátite späť.
 
 ## Zapnutie a vypnutie
 

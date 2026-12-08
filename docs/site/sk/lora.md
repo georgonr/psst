@@ -14,7 +14,7 @@ S vlastným rádiom Meshtastic LoRa pripojeným cez Bluetooth psst posiela a pri
 
 ## Kde to nájdete
 
-- **iPhone:** tlačidlo s anténou na domovskej obrazovke.
+- **iPhone:** karta **LoRa** v spodnej lište.
 - **Android:** tlačidlo LoRa v hornej lište domovskej obrazovky.
 - **Prepojenie kontaktu:** v detaile priameho rozhovoru → **Prepojiť s LoRa**. psst pošle do šifrovaného rozhovoru kartu s vaším verejným kľúčom a číslom LoRa uzla; keď kontakt urobí to isté, ste prepojení. Kontakt sa dá prepojiť aj QR kódom na obrazovke LoRa.
 - Rozhovory cez LoRa (priame správy uzlom a kanály siete Meshtastic) sú na obrazovke LoRa, nie v zozname rozhovorov psst.

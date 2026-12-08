@@ -17,7 +17,7 @@ V kanáli prispievate vy a správcovia, ktorých vyberiete. Ostatní (odberateli
 
 {{screens}}
 
-Nový kanál: tlačidlo **+** v zozname rozhovorov → **Nový kanál**, alebo v komunite → **Nový kanál**. Zadáte názov, nepovinný popis a nepovinnú **Adresu kanála** a vyberiete, **Kto sa môže pripojiť**:
+**iPhone:** karta **Kanály** v spodnej lište (komunity a kanály mimo komunít; kanály komunity sú v nej). Nový kanál: tlačidlo **+** v zozname rozhovorov → **Nový kanál**, alebo v komunite → **Nový kanál**. Zadáte názov, nepovinný popis a nepovinnú **Adresu kanála** a vyberiete, **Kto sa môže pripojiť**:
 
 - **Ktokoľvek s odkazom** – kanál nie je nikde zverejnený v zozname; ľudia sa pripájajú cez jeho odkaz psst.pro;
 - **Iba pozvaní** – ľudia sa pripoja, len keď ich pozvete;

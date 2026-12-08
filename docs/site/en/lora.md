@@ -14,7 +14,7 @@ With your own Meshtastic LoRa radio connected over Bluetooth, psst can send and 
 
 ## Where to find it
 
-- **iPhone:** the antenna button on the home screen.
+- **iPhone:** the **LoRa** tab in the bottom bar.
 - **Android:** the LoRa button in the top bar of the home screen.
 - **Linking a contact:** in the details of a direct chat → **Link with LoRa**. psst sends a card with your public key and LoRa node number into the encrypted chat; once the contact does the same, you are linked. A contact can also be linked with a QR code on the LoRa screen.
 - LoRa conversations (direct messages to nodes and Meshtastic channels) are on the LoRa screen, not in the psst chat list.

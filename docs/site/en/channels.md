@@ -17,7 +17,7 @@ In a channel, you and the admins you choose post. Everyone else (subscribers) re
 
 {{screens}}
 
-New channel: the **+** button in the chat list → **New channel**, or inside a community → **New channel**. Enter a name, an optional description and an optional **Channel address**, and choose **Who can join**:
+**iPhone:** the **Channels** tab in the bottom bar (communities and channels outside them; a community's channels are inside it). New channel: the **+** button in the chat list → **New channel**, or inside a community → **New channel**. Enter a name, an optional description and an optional **Channel address**, and choose **Who can join**:
 
 - **Anyone with the link** – the channel is not listed anywhere; people join through its psst.pro link;
 - **Only invited people** – people join only when you invite them;

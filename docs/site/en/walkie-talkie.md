@@ -1,9 +1,9 @@
 ---
 title: Walkie-talkie
-summary: A voice channel like a walkie-talkie – hold the button and everyone connected hears you right away; audio is end-to-end encrypted and never recorded.
+summary: A voice channel like a walkie-talkie – hold the button and everyone connected hears you right away; audio is end-to-end encrypted; on iPhone every transmission is saved in the chat as an encrypted voice message.
 screens: walkie-list, walkie-room, walkie-create, walkie-enable
 ---
-A walkie-talkie is a voice channel: hold the button and talk, the others hear you right away. Audio is end-to-end encrypted and never recorded. Only one person can talk at a time.
+A walkie-talkie is a voice channel: hold the button and talk, the others hear you right away. Audio is end-to-end encrypted. Only one person can talk at a time. On iPhone (from 27.01.0 b15) every transmission is saved in the room's text chat as an encrypted voice message, so people who were not connected can play it later.
 
 {{screens}}
 
@@ -19,7 +19,8 @@ A walkie-talkie is a voice channel: hold the button and talk, the others hear yo
 
 ### The Walkie-talkie tab
 
-- **iPhone and Android:** the **Walkie-talkie** tab in the bottom bar, next to Chats.
+- **iPhone:** the **Walkie-talkie** tab in the bottom bar (Chats · Channels · Walkie-talkie · LoRa), with **+ New walkie-talkie** at the top; also **+** in the chat list → **New walkie-talkie**.
+- **Android:** the **Walkie-talkie** tab in the bottom bar, next to Chats.
 - **Web and desktop:** the **Walkie-talkie** item in the left panel (where Home and the communities are).
 
 The tab lists all your walkie-talkies. Each row shows:
@@ -102,17 +103,20 @@ In a direct chat the icon appears only when the walkie-talkie is on; otherwise u
 - You cannot connect to a walkie-talkie during a call.
 - **Web and desktop:** when you close the window or tab, you are disconnected and hear nothing.
 - **iPhone:** audio runs in the same component as calls. Whether playback and talking also work in the background and with the screen locked has not been verified on a device yet. If iOS stops it, the walkie-talkie works only while the app is open.
+- **Unverified device in your account:** on iPhone the walkie-talkie keeps working and a notice appears under the button; tap it to see the list of devices with **Verify** and **Sign out**. On Android and web transmitting fails with an explanation until you verify or sign out the device.
+- **iPhone – Diagnostics:** long-press the status line (or ⓘ next to Disconnect) to see the microphone state, the sent and received audio level and the connection; the text can be copied and sent to support.
 - **Android:** while you are connected, a service with a notification runs; on phones with strict battery saving the system may restrict the app (see [Notifications](/docs/en/notifications)).
 - Older psst versions (26.12) and other Matrix apps show a walkie-talkie as an ordinary encrypted chat; they cannot talk in it.
 
 ## Privacy: what is encrypted and what the server sees
 
-- **Audio** is end-to-end encrypted, the same as calls (MatrixRTC and our LiveKit server at call.psst.pro). It is not recorded or stored anywhere.
-- The events that say who takes and releases the floor are encrypted.
+- **Audio** is end-to-end encrypted, the same as calls (MatrixRTC and our LiveKit server at call.psst.pro). On iPhone (from 27.01.0 b15) every transmission is saved in the chat as an encrypted voice message (end-to-end like other messages, with a walkie-talkie icon); the server sees only metadata. Android, web and desktop do not save transmissions yet.
+- The events that say who takes and releases the floor: iPhone (from b15) also sends them unencrypted, so that an unverified device cannot block the walkie-talkie; they contain only "take/release" and a sequence number. Android, web and desktop send them encrypted.
 - **The server sees:**
   - that a room has a walkie-talkie;
   - the hidden walkie-talkie room and its members, who is connected and when;
-  - when someone takes and releases the floor, and who (the time and sender of the encrypted events and of the iPhone wake requests);
+  - when someone takes and releases the floor, and who (time and sender, for the unencrypted iPhone events also "take/release", and the iPhone wake requests);
+  - for saved transmissions the same metadata as for a voice message (sender, time, size), not the content;
   - on iPhone, the system PushToTalk token for each walkie-talkie the phone is connected to.
 - **The call server (LiveKit)** sees who transmits audio and when, not what is said.
 - The iPhone wake notification carries no content, only that someone started talking.

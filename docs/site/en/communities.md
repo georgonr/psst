@@ -18,7 +18,7 @@ A community brings your groups and channels together. It starts with an **Announ
 
 {{screens}}
 
-In the chat list, the **Communities** filter or tab (with the total unread count); tap to open a community. Create a new one with the **+** button → **New community**. On web and desktop, communities are in the left panel; inside a community, the left list shows its groups and channels, and **Home** takes you back.
+**iPhone:** the **Channels** tab in the bottom bar, section **Communities**. **Android:** in the chat list, the **Communities** filter or tab (with the total unread count). Tap to open a community. Create a new one with the **+** button → **New community**. On web and desktop, communities are in the left panel; inside a community, the left list shows its groups and channels, and **Home** takes you back.
 
 ## Turning it on and off
 
