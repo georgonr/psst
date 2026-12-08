@@ -2103,3 +2103,26 @@ psst, bude mať dve inštalácie (ďalší setup.exe MSI zase odstráni). Podpis
 - **Test:** v simulátore PushToTalk nie je, preto skutočný test zvuku na iPhone ostáva na zariadení. Testovací tón
   440 Hz namiesto mikrofónu existuje len v `DEBUG` + simulátor s argumentom `-PsstPTTFakeMicrophone`; vydanie ho
   neobsahuje.
+
+**D145 — iPhone: neoverené zariadenie neblokuje vysielačku; zoznam vlastných zariadení (R-2701-IOS B).**
+- **Prenos slova:** iPhone posiela každé take/release ako **nešifrovanú** udalosť `eu.macet.psst.ptt_floor` (ten istý
+  typ a obsah `{"action","seq","version":1}`) cez `PUT /rooms/{ptt}/send`, s opakovaním pri 429. Šifrovaná kópia cez
+  SDK ide ďalej, len ak sa dá (zlyhanie sa zaloguje a zapne upozornenie). Prebudenie ide po prvej úspešnej kópii,
+  take zlyhá len ak zlyhajú obe; mikrofón od šifrovanej kópie nezávisí. iPhone číta obe; dedupe drží pustené seq
+  120 s (web začína seq od 1 v každej relácii).
+- **Prečo nie dátový kanál LiveKit ani MatrixRTC:** Element Call v WKWebView dátový kanál nesprístupňuje, dátové
+  pakety LiveKit nie sú E2EE a prebudený iPhone ešte nie je pripojený; vlastný kľúč stavu `call.member` by mohol
+  zmiasť parsery členstva (aj lk-jwt); vlastná stavová udalosť potrebuje úroveň 50 (PTT miestnosť má `state_default`
+  50).
+- **Čo navyše vidí server:** typ udalosti, „take/release“ a poradové číslo slova z iPhonu (doteraz len
+  `m.room.encrypted`). Miestnosť, odosielateľa a čas videl už podľa D133. SFU nevidí nič nové. Dvojnásobný počet
+  udalostí voči `rc_message` (0,5/s, burst 30) — pri vysielačke bez problému.
+- **Kompatibilita (overené):** web b45 na nešifrovaný take ukáže „Hovorí …“ do 64 ms a na release „Voľné“; počas
+  take nedovolí hovoriť inému. Vlastný web toho istého účtu svoje vysielanie z iPhonu nezobrazí. Android 27.01 číta
+  rovnako (ten istý typ, šifrovanie nekontroluje).
+- **Upozornenie:** pod tlačidlom nenápadné „Tvoj účet má neoverené zariadenie. Vysielačka funguje, ale over ho alebo
+  odhlás.“ → zoznam vlastných zariadení (názov, ID, posledné prihlásenie, neoverené prvé) z `GET /devices`,
+  `POST /keys/query` a ID z chyby SDK. **Odhlásiť** otvorí MAS `action=org.matrix.session_end&device_id=…`.
+  **Overiť:** SDK nevie overiť konkrétne iné zariadenie, preto 2-krokový návod (na tom zariadení zvoliť Overiť).
+- **Web:** neoverené druhé zariadenie vysielanie na webe neblokuje (overené); problém Q4 je len v Rust SDK (iPhone,
+  Android).
