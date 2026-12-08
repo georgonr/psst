@@ -2156,3 +2156,30 @@ nenahráva“).
 - **Preniesť neskôr na Android a web:** nešifrovaná kópia slova (web cez priame HTTP, matrix-js-sdk by šifroval) s
   dedupe; ukladanie vysielaní so značkou; upozornenie a zoznam neoverených zariadení (Android); nové texty;
   voliteľne Diagnostika.
+
+**D148 — iPhone: prichádzajúci hovor nezvoní, len oznámenie (R-2701-IOS F).**
+- **Hlásenie (Geo, TestFlight 27.01):** pri prichádzajúcom hovore len obyčajné oznámenie, bez obrazovky CallKit.
+- **Isté:** server je v poriadku — Sygnal doručil push hovoru (napr. 8. 12. 2026 08:26 UTC, 1:1 hlasový hovor) do
+  APNs bez chyby a oznámenie prišlo. Zvoní/nezvoní rozhoduje na iPhone NSE (typ `ring`, aktívny hovor do 5 s,
+  `CXProvider.reportNewIncomingVoIPPushPayload`); pri akejkoľvek chybe ukáže obyčajné oznámenie. NSE je v b11 (26.12)
+  a b12–b14 rovnaké (binárka aj oprávnenia). Od 26.12 pribudlo v appke len: oprávnenie a režim na pozadí
+  `push-to-talk`, nový profil App Store a vytvorenie `PTChannelManager` pri štarte (D133); `voip` ostal, PushKit
+  register a delegát sa nastavujú pred `didFinishLaunching` ako predtým.
+- **Od ktorého buildu:** podľa zmien pravdepodobne od b12 (prvý s PushToTalk); na zariadení neoverené (b11 vs b12
+  nikto neporovnal).
+- **Príčina – hypotézy (bez záznamu zo zariadenia neoverené):** (1) iOS appke prestal doručovať VoIP prebudenie
+  (`reportNewIncomingVoIPPushPayload` zlyhá), lebo predtým pri spustení na pozadí nenahlásila hovor CallKitu (pád
+  alebo zaseknutie; Apple: opakované zlyhanie zastaví doručovanie VoIP; v kóde sme pád nenašli) — pomôže
+  preinštalovanie; (2) prostredie: neoverená relácia nedešifruje `m.rtc.notification`, volajúci poslal `notification`
+  namiesto `ring`, Nerušiť/Sústredenie; (3) NSE do 5 s nevidí aktívny hovor; (4) obnovený systémový kanál
+  PushToTalk bez vysielačky — Apple uvádza, že hovory majú prednosť, ale taký kanál sa doteraz nikdy neopustil.
+- **Pripravená oprava a diagnostika** (vetva psst-ios `r/27.01-ios-f`, **nie je v b15**, limit 2 behov GitHub
+  Actions bol vyčerpaný): balík `PsstCallDiagnostics` — NSE zapíše každé rozhodnutie (typ, zámer, aktívny hovor,
+  čas, výsledok alebo kód chyby CallKitu s vysvetlením), appka zapíše štart, každý PushKit push, výsledok
+  `reportNewIncomingCall` (ms od pushu) a stav PushToTalk; obrazovka Nastavenia → Upozornenia a hovory →
+  **Diagnostika hovorov** (kopírovať text). PushToTalk ustúpi hovoru: po prijatí hovoru CallKitom sa vlastné
+  vysielanie zastaví a systémový kanál bez vysielačky sa opustí (aj pri štarte, Odpojiť a neobnoviteľnom kanáli).
+  Vytvorenie `PTChannelManager` ostáva pri štarte (Apple to vyžaduje), je asynchrónne.
+- **Server:** bez zmeny (len bežný alert push; VoIP časť prebieha lokálne na iPhone). 26.12 v App Store sa nedotklo.
+- Zdroje: Apple Developer Forums 787466, 763289, 774958; dokumentácia PKPushRegistryDelegate,
+  `reportNewIncomingVoIPPushPayload`, „Creating a Push to Talk app“.
