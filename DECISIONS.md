@@ -2078,3 +2078,28 @@ psst, bude mať dve inštalácie (ďalší setup.exe MSI zase odstráni). Podpis
 - **Upratanie:** 40 miestností testu zálohovaných (`backups/qa-2701ux-rooms-20261207-212931`) a zmazaných, účty
   `qa-2701ux-a…d` deaktivované. Kontrola po nasadení: prihlásenie, registrácia s hCaptcha, správy, hovory
   (LiveKit), healthcheck OK, chránené účty aktívne.
+
+**D144 — iPhone: zvuk vysielačky a skrytá Diagnostika (R-2701-IOS A).**
+- **Hlásenie (b14, dva iPhony):** protistrana nepočula hlas, len pípanie.
+- **Isté:** cesta servera funguje — test web ↔ web (Element Call + LiveKit + E2EE po účastníkoch, falošný mikrofón
+  Chromium) nameral prijatú úroveň zvuku max 1,0 (priemer 0,34–0,44) počas vysielania a 0 po pustení, oboma smermi.
+  Pípanie počas vysielania z iPhonu sú zvuky systému PushToTalk (appka vtedy vlastné tóny nehrá), teda kanál
+  PushToTalk ide, chýba zvuk WebRTC. Appka v `didActivate` doteraz nerobila nič. Element Call stlmuje vypnutím stopy
+  (`stopMicTrackOnMute: false`), mikrofón zachytí až pri prvom odtlmení; prijatý zvuk hrá len cez `<audio>`.
+- **Hypotézy (bez záznamov zo zariadenia neoverené), od najpravdepodobnejšej:** (1) WebKit zachytávanie mikrofónu sa
+  stlmí/preruší, keď PushToTalk aktivuje audio session; (2) u príjemcu sa `<audio>`/AudioContext pozastaví;
+  menej pravdepodobné: slúchadlo namiesto reproduktora, kľúč E2EE, členstvo, pozadie.
+- **Oprava (každý krok je neškodný, ak hypotéza neplatí):** počas vysielania appka každú sekundu a hneď po
+  `didActivate` kontroluje `WKWebView.microphoneCaptureState` a stlmené zachytávanie vráti na `.active`; po
+  `didActivate` obnoví AudioContexty a pozastavené `<audio>` stránky; ak je jediný výstup slúchadlo, prepne na
+  reproduktor. Audio session appka sama neaktivuje (pravidlo PushToTalk).
+- **Diagnostika:** dlhé podržanie riadku so stavom alebo ⓘ vedľa Odpojiť v obrazovke vysielačky. Každú sekundu:
+  povolenie mikrofónu a stav zachytávania WebKitu, posledné aktivácie/deaktivácie audio session PushToTalk a trasa
+  zvuku, odosielaná/prijímaná úroveň, bajty a pakety, RTT, stav pripojenia a ICE, stav mikrofónovej stopy, `<audio>`
+  a AudioContextov, počítadlá slova a záznamov; dá sa skopírovať. Hodnoty zbiera skript v skrytej stránke Element Call
+  (obal `RTCPeerConnection`, `getStats`). E2EE: ukáže počet šifrovacích/dešifrovacích transformácií a chybové hlásenia
+  Element Callu; zhodu kľúča dokázať nevie (bajty prichádzajú, úroveň 0 a rastúce „concealed“ = zlyháva
+  dešifrovanie). Do logu ide riadok za každé vysielanie (bajty, špičková úroveň).
+- **Test:** v simulátore PushToTalk nie je, preto skutočný test zvuku na iPhone ostáva na zariadení. Testovací tón
+  440 Hz namiesto mikrofónu existuje len v `DEBUG` + simulátor s argumentom `-PsstPTTFakeMicrophone`; vydanie ho
+  neobsahuje.
