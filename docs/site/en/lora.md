@@ -1,57 +1,60 @@
 ---
-title: LoRa
-summary: Optional short messages through your own Meshtastic LoRa radio, even without a mobile network or internet.
+title: LoRa (psstCore)
+summary: Short messages through your own psstCore device (MeshCore protocol), even without a mobile network or internet, right in your psst conversations.
 screens:
 ---
-With your own Meshtastic LoRa radio connected over Bluetooth, psst can send and receive short messages without a mobile network or internet. The feature is optional: without a radio, all of psst works as usual.
+With a **psstCore** device connected over Bluetooth, psst sends short messages over LoRa radio even when you have no mobile network or internet. psstCore is a device with psst firmware built on the open **MeshCore** protocol. The feature is optional: without a device, all of psst works as usual.
 
 ## What it does
 
-- Connects to your **Meshtastic** (LoRa) radio over Bluetooth.
-- Sends and receives short text messages over the radio, without internet.
-- **Direct messages** between linked psst contacts are end-to-end encrypted by psst with their own keys (X25519, ChaCha20-Poly1305).
-- You link a contact's radio to their psst account, so you know who you are writing to over the radio.
+- Connects to your psstCore device over Bluetooth. You enter the device PIN once; after that psst connects by itself.
+- On the first connection it sets the Slovak preset (869.618 MHz, BW 62.5 kHz, SF 7, CR 5) if the device does not have it yet. Nothing else needs to be set up.
+- **Contacts are linked automatically:** when you have an encrypted direct conversation with someone in psst and you both have a psstCore device, psst exchanges your MeshCore public keys through that conversation. Then you can write to each other over LoRa without manual pairing.
+- LoRa messages appear **in the same conversation** as ordinary messages. Messages are marked **📡 LoRa** or **🌐 Internet** (in conversations linked to LoRa).
+- When you are offline, psst offers to send over LoRa. The **LoRa only** switch in a conversation sends messages only over LoRa, never over the internet.
+- **LoRa channels:** you create a private channel from a conversation or group — psst generates a random 16-byte secret key and sends it to the members through the encrypted conversation. You can also join the public channel and #hashtag channels.
 
 ## Where to find it
 
 - **iPhone:** the **LoRa** tab in the bottom bar.
-- **Android:** the LoRa button in the top bar of the home screen.
-- **Linking a contact:** in the details of a direct chat → **Link with LoRa**. psst sends a card with your public key and LoRa node number into the encrypted chat; once the contact does the same, you are linked. A contact can also be linked with a QR code on the LoRa screen.
-- LoRa conversations (direct messages to nodes and Meshtastic channels) are on the LoRa screen, not in the psst chat list.
+- **Android:** the **LoRa** button in the top bar of the home screen.
+- The LoRa screen shows the device state (connection, battery, signal), contacts in range, channels and messages from devices that are not your psst contacts.
+- **Private channel and LoRa only:** in the conversation details, LoRa section.
 
 ## Turning it on and off
 
-- On the LoRa screen choose **Search for radios over Bluetooth…** and pick your radio. Only then does the app ask for the Bluetooth permission. On the first connection you enter the PIN shown on the radio's display.
-- To disconnect: LoRa screen → **Disconnect**, or **Forget this radio**.
-- Set the radio's **region** (frequency band) in the Meshtastic app; psst does not change it.
+- On the LoRa screen choose **Find psstCore device** and select it. Only then does the app ask for the Bluetooth permission. The system asks for the device PIN once – enter it within 30 seconds, otherwise the device cancels pairing and you search and select it again.
+- To disconnect: **Disconnect**; to remove it completely: **Forget device**.
+- If you used a Meshtastic radio before: psst no longer supports it and tells you once when you first start the new version.
 
 ## Who can use it
 
-Anyone with their own Meshtastic radio. Only an encrypted direct chat can be linked with LoRa, and only after the radio is connected.
+Anyone with a psstCore device (or another MeshCore device with Bluetooth companion firmware). Automatic linking works between people who share an encrypted direct conversation in psst.
 
 ## Platforms
 
 | Platform | Status |
 |---|---|
-| iPhone | Yes, only while the app is open. |
-| Android | Yes. There is no local notification for a LoRa message while the app is in the background. |
+| iPhone | Yes, while the app is open. |
+| Android | Yes. Notifies about LoRa messages in the background as long as the system keeps the app running. |
 | Web | No. |
 | Desktop (Windows, macOS) | No. |
 
 ## Limits
 
-- You need your own Meshtastic radio; psst does not sell or configure it.
-- **iPhone:** the radio talks to psst only while the app is open (psst does not use Bluetooth in the background).
-- **Android:** no notification for a new LoRa message while the app is in the background.
-- Radio messages are short (the app shows the byte count) and slow: the radio sends one packet at a time and waits for an acknowledgement.
-- LoRa is not available on the web or in the desktop app.
+- LoRa messages are short (the app shows the byte count) and slow; attachments, voice messages and calls do not go over LoRa.
+- Range depends on the terrain and on other MeshCore nodes (repeaters) nearby.
+- LoRa messages are stored only on the phone that sent or received them — not on the psst server and not on your other devices.
+- **iPhone:** the device communicates only while the app is open (psst does not use Bluetooth in the background).
 
 ## Privacy: what is encrypted and what the server sees
 
-- LoRa messages do not go through the psst server at all. The server does not even see that you sent them.
-- Direct messages between linked contacts are end-to-end encrypted. Other radios in the Meshtastic network see that a radio transmits, but not the content of direct messages.
-- Messages to a Meshtastic channel reach every radio on the same channel within range; psst encryption is not used there, only Meshtastic's (with the channel's public default key anyone can read them). A message to a node not linked with psst uses only Meshtastic encryption. The app shows for every message which encryption applies.
-- The private key for the radio is created on the phone and never leaves it (Android stores it encrypted with a key from the system key store).
-- The linking card is an encrypted message in a direct chat, like any other.
+- LoRa messages do not go through the psst server at all. The server only sees the encrypted message with the key (a MeshCore public key for a contact, the secret key for a private channel) that psst sends to your encrypted conversation — it cannot read its content.
+- **Direct messages** are encrypted by the device as defined by the MeshCore protocol: the sender's private key and the recipient's public key (Ed25519, X25519 key exchange) give a shared key; the message is encrypted with AES-128 and checked with a truncated HMAC-SHA256 (2 bytes). The key for a pair never changes (no forward secrecy) and the AES mode is ECB — this is weaker than the encryption of ordinary psst messages.
+- A **private channel** is encrypted with AES-128 using the channel's 16-byte secret key; anyone who has the key can read it.
+- **The public channel and #hashtag channels are not private:** the public channel key is publicly known and a #hashtag channel key can be derived from its name.
+- **What other nodes in the network see (without keys):** that you transmit; the packet type (message, acknowledgement, node advert); for a direct message 1-byte fingerprints of the sender's and recipient's keys; for a channel a 1-byte channel fingerprint; the route through repeaters (short node fingerprints); the message size and delivery acknowledgements.
+- A **node advert** is unencrypted and signed: it contains the public key, the device name and its location if one is set on the device. psst does not set a location on the device.
+- In a channel message the sender's device name is part of the encrypted text — only people with the channel key see it.
 
 More: [Privacy](/docs/en/privacy).

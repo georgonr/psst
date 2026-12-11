@@ -71,7 +71,7 @@ iPhone v App Store, Android v Google Play alebo ako APK, Windows a macOS na [app
 
 ## Funguje psst aj bez internetu?
 
-Bežné správy potrebujú internet. S vlastným rádiom Meshtastic môžete posielať krátke správy cez LoRa aj bez siete (iPhone a Android). Viac nájdete v časti [LoRa](/docs/sk/lora).
+Bežné správy potrebujú internet. So zariadením psstCore (protokol MeshCore) môžete posielať krátke správy cez LoRa aj bez siete (iPhone a Android). Viac nájdete v časti [LoRa](/docs/sk/lora).
 
 ## Bude psst mať API a boty?
 

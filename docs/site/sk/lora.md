@@ -1,57 +1,60 @@
 ---
-title: LoRa
-summary: Voliteľné krátke správy cez vlastné rádio Meshtastic LoRa, aj bez mobilnej siete a internetu.
+title: LoRa (psstCore)
+summary: Krátke správy cez vlastné zariadenie psstCore (protokol MeshCore) aj bez mobilnej siete a internetu, priamo v rozhovoroch psst.
 screens:
 ---
-S vlastným rádiom Meshtastic LoRa pripojeným cez Bluetooth psst posiela a prijíma krátke správy aj bez mobilnej siete či internetu. Funkcia je voliteľná: bez rádia psst funguje celá.
+So zariadením **psstCore** pripojeným cez Bluetooth posiela psst krátke správy cez rádio LoRa aj vtedy, keď nemáte mobilnú sieť ani internet. psstCore je zariadenie s firmvérom psst postaveným na otvorenom protokole **MeshCore**. Funkcia je voliteľná: bez zariadenia psst funguje celá.
 
 ## Čo to robí
 
-- Pripojí sa k vášmu rádiu **Meshtastic** (LoRa) cez Bluetooth.
-- Posiela a prijíma krátke textové správy cez rádio, bez internetu.
-- **Priame správy** medzi prepojenými kontaktmi psst šifruje end-to-end vlastným kľúčom (X25519, ChaCha20-Poly1305).
-- Kontakt s rádiom prepojíte s jeho účtom psst, aby ste vedeli, s kým si cez rádio píšete.
+- Pripojí sa k vášmu zariadeniu psstCore cez Bluetooth. PIN zariadenia zadáte iba raz, potom sa psst pripája sám.
+- Pri prvom pripojení nastaví slovenský preset (869,618 MHz, BW 62,5 kHz, SF 7, CR 5), ak ho zariadenie ešte nemá. Nič iné nastavovať netreba.
+- **Kontakty sa prepoja automaticky:** keď máte s niekým šifrovaný priamy rozhovor v psst a obaja máte zariadenie psstCore, psst vám cez tento rozhovor vymení verejné kľúče MeshCore. Potom si môžete písať cez LoRa bez ručného párovania.
+- Správy cez LoRa vidíte **v tom istom rozhovore** ako bežné správy. Pri správach je označenie **📡 LoRa** alebo **🌐 Internet** (v rozhovoroch prepojených s LoRa).
+- Keď nie ste pripojení k internetu, psst ponúkne odoslanie cez LoRa. Prepínač **Len LoRa** v rozhovore posiela správy iba cez LoRa, nikdy cez internet.
+- **Kanály LoRa:** súkromný kanál vytvoríte z rozhovoru alebo skupiny – psst vygeneruje náhodný 16-bajtový tajný kľúč a pošle ho členom cez šifrovaný rozhovor. Pripojiť sa môžete aj k verejnému kanálu a k #hashtag kanálom.
 
 ## Kde to nájdete
 
 - **iPhone:** karta **LoRa** v spodnej lište.
-- **Android:** tlačidlo LoRa v hornej lište domovskej obrazovky.
-- **Prepojenie kontaktu:** v detaile priameho rozhovoru → **Prepojiť s LoRa**. psst pošle do šifrovaného rozhovoru kartu s vaším verejným kľúčom a číslom LoRa uzla; keď kontakt urobí to isté, ste prepojení. Kontakt sa dá prepojiť aj QR kódom na obrazovke LoRa.
-- Rozhovory cez LoRa (priame správy uzlom a kanály siete Meshtastic) sú na obrazovke LoRa, nie v zozname rozhovorov psst.
+- **Android:** tlačidlo **LoRa** v hornej lište domovskej obrazovky.
+- Na obrazovke LoRa je stav zariadenia (pripojenie, batéria, signál), kontakty v dosahu, kanály a správy od zariadení, ktoré nie sú vaše kontakty v psst.
+- **Súkromný kanál a Len LoRa:** v detaile rozhovoru v sekcii LoRa.
 
 ## Zapnutie a vypnutie
 
-- Na obrazovke LoRa zvoľte **Vyhľadať rádiá cez Bluetooth…** a vyberte svoje rádio. Až vtedy aplikácia požiada o povolenie Bluetooth. Pri prvom spojení zadáte PIN z displeja rádia.
-- Odpojenie: na obrazovke LoRa → **Odpojiť**, prípadne **Zabudnúť toto rádio**.
-- **Región rádia** (frekvenčné pásmo) nastavte v aplikácii Meshtastic; psst ho nemení.
+- Na obrazovke LoRa zvoľte **Vyhľadať zariadenie psstCore** a vyberte ho. Až vtedy aplikácia požiada o povolenie Bluetooth. Systém si raz vypýta PIN zariadenia – zadajte ho do 30 sekúnd, inak zariadenie párovanie zruší a treba ho vyhľadať a vybrať znova.
+- Odpojenie: **Odpojiť**, úplné odstránenie: **Zabudnúť zariadenie**.
+- Ak ste predtým používali rádio Meshtastic: psst ho už nepodporuje a pri prvom spustení novej verzie vás na to raz upozorní.
 
 ## Kto to môže používať
 
-Každý, kto má vlastné rádio Meshtastic. Prepojiť s LoRa sa dá len šifrovaný priamy rozhovor a až po pripojení rádia.
+Každý, kto má zariadenie psstCore (alebo iné zariadenie MeshCore s firmvérom companion cez Bluetooth). Automatické prepojenie funguje medzi ľuďmi, ktorí majú spolu šifrovaný priamy rozhovor v psst.
 
 ## Platformy
 
 | Platforma | Stav |
 |---|---|
-| iPhone | Áno, len kým je aplikácia otvorená. |
-| Android | Áno. Chýba lokálne upozornenie na správu LoRa na pozadí. |
+| iPhone | Áno, kým je aplikácia otvorená. |
+| Android | Áno. Upozornenie na správu LoRa aj na pozadí, kým systém aplikáciu neukončí. |
 | Web | Nie. |
 | Desktop (Windows, macOS) | Nie. |
 
 ## Obmedzenia
 
-- Potrebujete vlastné rádio Meshtastic; psst ho nepredáva ani nenastavuje.
-- **iPhone:** rádio komunikuje len pri otvorenej aplikácii (psst nepoužíva Bluetooth na pozadí).
-- **Android:** neupozorní na novú správu LoRa, kým je aplikácia na pozadí.
-- Správy cez rádio sú krátke (aplikácia ukazuje počet bajtov) a doručujú sa pomaly: rádio posiela jeden paket naraz a čaká na potvrdenie.
-- Na webe a v desktopovej aplikácii LoRa nie je.
+- Správy cez LoRa sú krátke (aplikácia ukazuje počet bajtov) a pomalé; prílohy, hlasové správy ani hovory cez LoRa nejdú.
+- Dosah závisí od terénu a od toho, či sú v okolí ďalšie uzly MeshCore (opakovače).
+- Správy cez LoRa sa ukladajú len v telefóne, ktorý ich poslal alebo prijal – nie na serveri psst a nie na vašich ďalších zariadeniach.
+- **iPhone:** zariadenie komunikuje len pri otvorenej aplikácii (psst nepoužíva Bluetooth na pozadí).
 
 ## Súkromie: čo je šifrované a čo vidí server
 
-- Správy cez LoRa nejdú cez server psst vôbec. Server nevidí ani to, že ste ich poslali.
-- Priame správy medzi prepojenými kontaktmi sú šifrované end-to-end. Ostatné rádiá v sieti Meshtastic vidia, že rádio vysiela, ale obsah priamych správ nie.
-- Správy do kanála siete Meshtastic dostanú všetky rádiá s rovnakým kanálom v dosahu; psst šifrovanie sa v kanáli nepoužíva, platí len šifrovanie Meshtastic (pri verejnom kľúči kanála ich prečíta ktokoľvek). Správa uzlu, ktorý nie je prepojený s psst, ide len so šifrovaním Meshtastic. Aplikácia pri každej správe ukazuje, aké šifrovanie sa použije.
-- Súkromný kľúč pre rádio vznikne v telefóne a z telefónu neodchádza (Android ho ukladá zašifrovaný kľúčom zo systémového úložiska kľúčov).
-- Karta prepojenia je šifrovaná správa v priamom rozhovore, ako každá iná.
+- Správy cez LoRa nejdú cez server psst vôbec. Server vidí len šifrovanú správu s kľúčom (verejný kľúč MeshCore pri kontakte, tajný kľúč pri súkromnom kanáli), ktorú psst pošle do vášho šifrovaného rozhovoru – jej obsah server neprečíta.
+- **Priame správy** šifruje zariadenie podľa protokolu MeshCore: zo súkromného kľúča odosielateľa a verejného kľúča príjemcu (Ed25519, výmena kľúčov X25519) vznikne spoločný kľúč, správa sa šifruje AES-128 a overuje skráteným HMAC-SHA256 (2 bajty). Kľúč pre dvojicu sa nemení (bez doprednej utajenosti) a režim AES je ECB – je to slabšie ako šifrovanie bežných správ psst.
+- **Súkromný kanál** šifruje AES-128 s 16-bajtovým tajným kľúčom kanála; prečíta ho každý, kto kľúč má.
+- **Verejný kanál a #hashtag kanály nie sú súkromné:** kľúč verejného kanála je verejne známy a kľúč #hashtag kanála sa dá odvodiť z jeho názvu.
+- **Čo vidia ostatné uzly v sieti (bez kľúčov):** že vysielate; typ paketu (správa, potvrdenie, oznámenie uzla); pri priamej správe 1-bajtové odtlačky kľúča odosielateľa a príjemcu; pri kanáli 1-bajtový odtlačok kanála; trasu cez opakovače (krátke odtlačky uzlov); veľkosť správy a potvrdenia doručenia.
+- **Oznámenie uzla (advert)** je nešifrované a podpísané: obsahuje verejný kľúč, meno zariadenia a polohu, ak je v zariadení nastavená. psst polohu do zariadenia nenastavuje.
+- Pri správe v kanáli je meno zariadenia odosielateľa súčasťou šifrovaného textu – vidia ho len tí, ktorí majú kľúč kanála.
 
 Viac: [Súkromie](/docs/sk/privacy).

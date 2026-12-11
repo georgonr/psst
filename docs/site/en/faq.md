@@ -71,7 +71,7 @@ iPhone from the App Store, Android from Google Play or as an APK, Windows and ma
 
 ## Does psst work without internet?
 
-Ordinary messages need internet. With your own Meshtastic radio you can send short messages over LoRa without a network (iPhone and Android). See [LoRa](/docs/en/lora).
+Ordinary messages need internet. With a psstCore device (MeshCore protocol) you can send short messages over LoRa without a network (iPhone and Android). See [LoRa](/docs/en/lora).
 
 ## Will psst have an API and bots?
 

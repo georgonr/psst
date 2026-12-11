@@ -7,7 +7,7 @@
   ],
   "guides": ["first-steps", "faq", "changelog"],
   "releases": {
-    "27.01.0": ["notifications-without-google", "communities", "channels", "welcome", "walkie-talkie", "round-video", "threads", "chats", "first-steps"],
+    "27.01.0": ["lora", "notifications-without-google", "communities", "channels", "welcome", "walkie-talkie", "round-video", "threads", "chats", "first-steps"],
     "26.12.0": ["channels", "threads", "chats", "round-video", "screen-protection", "desktop-web", "install"],
     "26.11.2": ["lora"],
     "26.11.1": ["chats", "screen-protection"]
