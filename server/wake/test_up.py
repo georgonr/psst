@@ -27,3 +27,10 @@ r = app._notify({"notification": {"type": "x", "devices": [
 assert r == {"rejected": []} and len(pub) == 1 and len(syg) == 1
 assert syg[0]["notification"]["devices"] == [{"app_id": "eu.macet.psst", "pushkey": "fcm", "data": {"format": "event_id_only"}}]
 print("all ok")
+# zvonka len testovací push diagnostiky, s limitom
+pub.clear()
+fake = {"notification": {"event_id": "$THIS_IS_A_FAKE_EVENT_ID", "room_id": "!x", "devices": [{"app_id": "eu.macet.psst", "pushkey": B + T}]}}
+assert app.up_gateway("POST", json.dumps(note).encode(), internal=False)[0] == 403
+assert app.up_gateway("POST", json.dumps(fake).encode(), internal=False) == (200, {"rejected": []}) and len(pub) == 1
+assert app.up_gateway("POST", json.dumps(fake).encode(), internal=False)[0] == 429 and len(pub) == 1
+print("external ok")

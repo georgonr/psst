@@ -453,7 +453,11 @@ def _ntfy_publish(topic: str, body: bytes) -> bool:
         return False
 
 
-def up_gateway(method: str, body: bytes):
+UP_FAKE_EVENT = "$THIS_IS_A_FAKE_EVENT_ID"   # diagnostika upozornení v aplikácii (loopback test)
+_up_test_last: dict = {}
+
+
+def up_gateway(method: str, body: bytes, internal: bool = True):
     """POST {UP_BASE}/_matrix/push/v1/notify — the Matrix push gateway API; each device's pushkey is
     {UP_BASE}/<topic>, the whole notification goes to that ntfy topic (what a UnifiedPush gateway delivers)."""
     if method == "GET":
@@ -463,6 +467,18 @@ def up_gateway(method: str, body: bytes):
         devices = note["devices"]
     except (ValueError, KeyError, TypeError):
         return 400, {"errcode": "M_BAD_JSON", "error": "notification.devices required"}
+    if not internal:
+        # zvonka len testovací push z diagnostiky: jedno zariadenie, falošné event_id, max. 1× za 5 s na tému
+        if note.get("event_id") != UP_FAKE_EVENT or not isinstance(devices, list) or len(devices) != 1:
+            return 403, {"errcode": "M_FORBIDDEN", "error": "only the notification test is allowed from outside"}
+        topic = _up_topic(devices[0].get("pushkey"))
+        now = time.time()
+        if topic and now - _up_test_last.get(topic, 0) < 5:
+            return 429, {"errcode": "M_LIMIT_EXCEEDED", "error": "slow down"}
+        if topic:
+            _up_test_last[topic] = now
+            if len(_up_test_last) > 10000:
+                _up_test_last.clear()
     rejected = []
     for d in devices if isinstance(devices, list) else []:
         topic = _up_topic(d.get("pushkey"))
@@ -526,7 +542,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.wfile.write(out)
                 return
         if self.path.split("?")[0].endswith("/_psst/up/_matrix/push/v1/notify"):
-            code, payload = up_gateway(self.command, body)
+            code, payload = up_gateway(self.command, body, self.headers.get("X-Psst-Internal", "1") != "0")
             out = json.dumps(payload).encode()
             self.send_response(code)
             self.send_header("Content-Type", "application/json")

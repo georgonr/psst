@@ -2293,6 +2293,8 @@ nenahráva“).
   (`{"unifiedpush":{"gateway":"matrix"}}`); POST prijíma len zo servera (127.0.0.1, 172.16.0.0/12, verejná IP servera
   – Synapse ide cez interný alias chat.psst.pro), inak 403. Pushkey musí byť `…/_psst/up/<téma>`, téma
   `up` + 10–64 znakov [A-Za-z0-9]; inak `rejected` (Synapse pusher zruší). Publikuje do `http://ntfy:80/<téma>`.
+  Výnimka zvonka: testovací push z diagnostiky upozornení v aplikácii (`event_id` = `$THIS_IS_A_FAKE_EVENT_ID`,
+  jedno zariadenie, max. 1× za 5 s na tému, inak 429) – nginx posiela psst-wake hlavičku `X-Psst-Internal`.
 - **Telefón** smie len odoberať svoju tému: `GET …/_psst/up/<téma>/(json|sse|ws)`; publikovanie zvonka, koreň ntfy
   a ostatné cesty sú zakázané (403/404). Téma je náhodná (≥ 128 bitov) – funguje ako tajný kľúč odberu.
 - **Pushe, ktoré skladá psst-wake** (budíček pri overení zariadenia, pozvánka na vysielačku): zariadenia s
