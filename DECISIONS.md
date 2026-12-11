@@ -2352,3 +2352,11 @@ nenahráva“).
   treba v Play Console deklarovať foreground service typu `remoteMessaging` (stream psst push).
 - Čísla: lokálne b66 a b67 → CI `OFFSET=9` (ďalší beh 59 → b68), BUILD.md upravený.
 - Vetva `r/27.01-push` v georgonr/psst-android, `psst` posunutá (fast-forward) na ňu.
+
+**D159 — Android 27.01.0 b67 stabilný na stránke na stiahnutie (LORA-CORE 0).**
+- b67 (D158) podpísaný `PSST_RELEASE_CHANNEL=stable` → `dist/android/`, `release/latest.json`, stránka
+  https://app.psst.pro/download: APK arm64/armv7/x86_64 + AAB, SHA-256 overené cez HTTPS. Opravuje zamŕzanie po
+  prihlásení, ktoré má b63 (D157). Do Google Play nič.
+- Kontrola stránky najprv zlyhala podľa D136: testovací kanál b66 bol starší ako stabilný b67 → vyčistený
+  (`clear-test-channel.sh`, stránka ukazuje „Zatiaľ žiadna testovacia verzia“), potom `publish-android-page.sh`
+  znova OK. `dist/android-b67-nevydane/` už netreba (rovnaké súbory sú v `dist/android/`).

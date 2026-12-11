@@ -44,26 +44,26 @@
  },
  "android": {
   "version": "27.01.0",
-  "build": 63,
-  "date": "20261207",
-  "note": "psst 27.01.0 — komunity, kanály, vysielačka (R-2701)",
+  "build": 67,
+  "date": "20261211",
+  "note": "27.01.0 b67: upozornenia bez služieb Google (psst push), oprava zamŕzania po prihlásení",
   "dir": "android",
   "files": [
    {
-    "name": "psst-android-20261207-b63-arm64.apk",
-    "sha256": "4455bb13b4760bd14a88fd827fe9a7d9bdd8ac57602ded993fd750e569dff3e1"
+    "name": "psst-android-20261211-b67-arm64.apk",
+    "sha256": "53745bc2958abb6004e2a6e71e1187d8a16e085ffcb27689c9c4e013da1b3989"
    },
    {
-    "name": "psst-android-20261207-b63-armv7.apk",
-    "sha256": "3114e6d0dc5671768c63a915bd44160e163efefe0cec36bc220c567d268a9bd4"
+    "name": "psst-android-20261211-b67-armv7.apk",
+    "sha256": "6acf6a5a4bb1eaf5cee5bc7f2dab071900de4ee1cbf8195c985381d5e29b7bb9"
    },
    {
-    "name": "psst-android-20261207-b63-x86_64.apk",
-    "sha256": "b7e9220f55b3ef6f28472c49e7c5b80ac37b29a3aef1abd5821f7a9a212988b3"
+    "name": "psst-android-20261211-b67-x86_64.apk",
+    "sha256": "340c2ff821ed5c025bcec6ef2c60f775c3649d993b68f3dde266af7087c98db0"
    },
    {
-    "name": "psst-android-20261207-b63.aab",
-    "sha256": "9df9948f90e687dca8feecaea1be44adff43faa9c0e0a7d6d9300533253b47c7"
+    "name": "psst-android-20261211-b67.aab",
+    "sha256": "be402ef51352d38703e6eaf1da704ecab6787d769c4ad286c98d2dfc98acf225"
    }
   ]
  },
