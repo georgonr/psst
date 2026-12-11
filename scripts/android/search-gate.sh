@@ -51,6 +51,11 @@ trap cleanup EXIT
 [ -x "$PY" ] || fail "test venv $PY missing (python3 -m venv ~/.local/psst-venv && pip install 'matrix-nio[e2e]' requests certifi)"
 
 # ---------- emulator ----------
+# A-PUSH: never a physical phone (a Pixel attached over USB used to be taken for the emulator): pin adb to an emulator.
+if [ -z "${ANDROID_SERIAL:-}" ]; then
+  ANDROID_SERIAL="$(adb devices | awk '$1 ~ /^emulator-/ && $2 == "device" {print $1; exit}')"
+  export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5554}"
+fi
 if ! adb get-state >/dev/null 2>&1; then
   say "starting emulator $AVD"
   nohup emulator -avd "$AVD" -no-window -no-snapshot-save -no-audio -no-boot-anim -gpu swiftshader_indirect \

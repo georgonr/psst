@@ -2289,7 +2289,10 @@ nenahráva“).
   `push` nemám ako vytvoriť (prístup k DNS nemám); `push.psst.pro` dnes nemá záznam ani nie je v certifikáte.
   Presun neskôr: A záznam `push` → server, doplniť SAN do certifikátu, nový server blok s rovnakými location.
   Prihlásené telefóny by si po zmene adresy museli znova zaregistrovať pusher (aplikácia to robí pri štarte).
-- **Matrix push brána:** `…/_psst/up/_matrix/push/v1/notify` v psst-wake. GET = UnifiedPush discovery
+- **Matrix push brána:** `https://psst.pro/_matrix/push/v1/notify` → psst-wake (Synapse prijme pusher len s cestou
+  presne `/_matrix/push/v1/notify` – overené na Pixeli: „Config Error: 'url' must have a path of …“; na chat.psst.pro
+  túto cestu má Sygnal, preto psst.pro, ktoré Synapse tiež rieši cez interný alias nginx). Kópia aj na
+  `…/_psst/up/_matrix/push/v1/notify`. Jeden stream môže odoberať až 10 tém naraz (`téma1,téma2/json`, viac účtov). GET = UnifiedPush discovery
   (`{"unifiedpush":{"gateway":"matrix"}}`); POST prijíma len zo servera (127.0.0.1, 172.16.0.0/12, verejná IP servera
   – Synapse ide cez interný alias chat.psst.pro), inak 403. Pushkey musí byť `…/_psst/up/<téma>`, téma
   `up` + 10–64 znakov [A-Za-z0-9]; inak `rejected` (Synapse pusher zruší). Publikuje do `http://ntfy:80/<téma>`.
