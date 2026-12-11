@@ -22,7 +22,7 @@ assert pub[0][1]["notification"]["devices"] == [{"app_id": "eu.macet.psst", "pus
 # psst-built pushes: UP devices straight to ntfy, the rest to Sygnal without "url"
 pub.clear()
 r = app._notify({"notification": {"type": "x", "devices": [
-    {"app_id": "eu.macet.psst", "pushkey": B + T, "data": {"url": B + "_matrix/push/v1/notify"}},
+    {"app_id": "eu.macet.psst", "pushkey": B + T, "data": {"url": "https://psst.pro/_matrix/push/v1/notify"}},
     {"app_id": "eu.macet.psst", "pushkey": "fcm", "data": {"url": "https://chat.psst.pro/_matrix/push/v1/notify", "format": "event_id_only"}}]}})
 assert r == {"rejected": []} and len(pub) == 1 and len(syg) == 1
 assert syg[0]["notification"]["devices"] == [{"app_id": "eu.macet.psst", "pushkey": "fcm", "data": {"format": "event_id_only"}}]

@@ -25,7 +25,8 @@ app._call=call
 P="!ptt:psst.pro"; DM="!dm:psst.pro"; G="!grp:psst.pro"
 members[P]=["@a:psst.pro","@b:psst.pro","@c:psst.pro"]; members[DM]=["@a:psst.pro","@b:psst.pro"]
 members[G]=["@a:psst.pro","@b:psst.pro","@c:psst.pro"]
-state[P]=[{"type":"m.room.create","content":{"type":"eu.macet.psst.ptt"}}]
+state[P]=[{"type":"m.room.create","content":{"type":"eu.macet.psst.ptt"}},
+          {"type":"m.room.join_rules","state_key":"","content":{"join_rule":"restricted","allow":[{"type":"m.room_membership","room_id":G}]}}]
 state[DM]=[{"type":"m.room.create","content":{}}]; state[G]=[{"type":"m.room.create","content":{}}]
 ptt=lambda a,t,b: app.ptt(a,t,json.dumps(b).encode())
 # walkie invite: B and C have no PushToTalk token; only B has a psst iPhone pusher → one alert push to B, once
@@ -36,7 +37,7 @@ assert len(inv)==1 and len(inv[0]["notification"]["devices"])==2, sent   # iPhon
 dev=inv[0]["notification"]["devices"][0]
 assert inv[0]["notification"]["devices"][1]["app_id"]=="eu.macet.psst"
 assert dev["pushkey"]=="QkI=" and "url" not in dev["data"]
-assert dev["data"]["default_payload"]=={"aps":{"mutable-content":1},"psst_ptt_invite":{"room_id":P,"sender":"@a:psst.pro"}}
+assert dev["data"]["default_payload"]=={"aps":{"mutable-content":1},"psst_ptt_invite":{"room_id":P,"sender":"@a:psst.pro","parent_room_id":G}}
 assert ptt("wake","Bearer A",{"room_id":P})==204
 assert len([n for n in sent if n["notification"]["type"]=="eu.macet.psst.ptt_invite"])==1   # rate limited
 # VoIP register

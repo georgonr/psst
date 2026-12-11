@@ -125,7 +125,7 @@ def wake(auth_header: str, body: bytes):
             continue
         if "*" not in targets and p.get("device_id") and p["device_id"] not in targets:
             continue
-        data = dict(p.get("data") or {})   # url kept: psst push devices are routed by it (_notify)
+        data = dict(p.get("data") or {})   # url kept (Sygnal ignores it; _notify drops it for Sygnal)
         devices.append({"app_id": p["app_id"], "pushkey": p["pushkey"], "pushkey_ts": p.get("ts", 0), "data": data})
     if not devices:
         log.info("wake for %s: no psst Android/web pusher", _short(user))
@@ -144,6 +144,7 @@ def wake(auth_header: str, body: bytes):
 _ptt_lock = threading.Lock()
 _ptt_last: dict[tuple, float] = {}
 _ptt_rooms: dict[str, tuple] = {}   # room_id → (is_ptt, checked_at)
+_ptt_parent: dict[str, str] = {}    # PTT room_id → walkie (parent) room_id, from its restricted join rule
 
 
 def _ptt_load() -> dict:
@@ -178,6 +179,14 @@ def _is_ptt_room(room_id: str, admin: str) -> bool:
         return False  # unknown room
     ok = any(ev.get("type") == "m.room.create" and (ev.get("content") or {}).get("type") == PTT_TYPE for ev in state)
     _ptt_rooms[room_id] = (ok, time.monotonic())
+    if ok:
+        # the walkie room: the PTT room is restricted to its parent's members (join_rules allow room_membership)
+        for ev in state:
+            if ev.get("type") == "m.room.join_rules" and ev.get("state_key") == "":
+                allow = (ev.get("content") or {}).get("allow") or []
+                parents = [a.get("room_id") for a in allow if isinstance(a, dict) and isinstance(a.get("room_id"), str)]
+                if parents:
+                    _ptt_parent[room_id] = parents[0]
     return ok
 
 
@@ -298,6 +307,8 @@ def _ptt_invite(room_id: str, sender: str, users: set, admin: str) -> None:
             data = dict(p.get("data") or {})
             payload = dict(data.get("default_payload") or {})
             payload["psst_ptt_invite"] = {"room_id": room_id, "sender": sender}
+            if _ptt_parent.get(room_id):
+                payload["psst_ptt_invite"]["parent_room_id"] = _ptt_parent[room_id]   # the app opens this walkie room
             data["default_payload"] = payload
             devices.append({"app_id": p["app_id"], "pushkey": p["pushkey"], "pushkey_ts": p.get("ts", 0), "data": data})
     if not devices:
@@ -495,7 +506,8 @@ def up_gateway(method: str, body: bytes, internal: bool = True):
 def _notify(note: dict) -> dict:
     """Sends a notification built here: psst push devices straight to ntfy, the rest through Sygnal."""
     devices = note["notification"]["devices"]
-    up = [d for d in devices if (d.get("data") or {}).get("url", "").startswith(UP_BASE + "/") and UP_BASE]
+    # psst push devices are recognised by the pushkey (UP_BASE/<topic>); the pusher's url is the gateway, which may live elsewhere
+    up = [d for d in devices if UP_BASE and _up_topic(d.get("pushkey")) is not None]
     rest = [d for d in devices if d not in up]
     rejected = []
     if up:
