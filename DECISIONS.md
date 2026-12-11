@@ -2301,7 +2301,8 @@ nenahráva“).
 - **Telefón** smie len odoberať svoju tému: `GET …/_psst/up/<téma>/(json|sse|ws)`; publikovanie zvonka, koreň ntfy
   a ostatné cesty sú zakázané (403/404). Téma je náhodná (≥ 128 bitov) – funguje ako tajný kľúč odberu.
 - **Pushe, ktoré skladá psst-wake** (budíček pri overení zariadenia, pozvánka na vysielačku): zariadenia s
-  `data.url` začínajúcim `…/_psst/up/` idú rovno do ntfy, ostatné cez Sygnal (bez `url`). Pozvánka
+  pushkey `…/_psst/up/<téma>` idú rovno do ntfy, ostatné cez Sygnal (bez `url`). (Pôvodne podľa `data.url`; od
+  presunu brány na psst.pro je `url` brána, nie ntfy, preto rozhoduje pushkey – D157.) Pozvánka
   `psst_ptt_invite` teraz ide aj na Android pushery (`eu.macet.psst`, FCM aj UnifiedPush) – aplikácia ju použije na
   zobudenie vysielačky.
 - **Čo push server vidí:** to isté čo Sygnal pri FCM – Synapse posiela `event_id_only`: ID udalosti a miestnosti,
@@ -2312,3 +2313,42 @@ nenahráva“).
 - Testy `server/wake/test_up.py` (brána, odmietnutie cudzích kľúčov, rozdelenie ntfy/Sygnal), `test_voip.py`
   (pozvánka aj na Android). Záloha pred zmenou: `backups/apush-pre-20261211T094852Z`. Po nasadení: healthcheck OK,
   prihlásenie/API 200, chránené účty aktívne (účet `mac` na serveri neexistuje).
+
+**D157 — Push bez Google služieb overený na Pixeli 8 (GrapheneOS); opravy nájdené pri teste (A-PUSH B, C).**
+- **Test na skutočnom Pixeli 8** (GrapheneOS, Android 17, bez Google Play služieb, batéria „Optimalizovaná“, úloha psst
+  zatvorená, obrazovka vypnutá), účty `qa-pixel-a/b/c` (dočasné), web cez Playwright. Časy: hodiny Macu vs. telefónu
+  merané cez adb, presnosť asi ±0,3 s.
+  - Diagnostika upozornení: všetko zelené (poskytovateľ psst push, stream, brána, registrácia, loopback 133 ms).
+  - Správa z webu: push na telefóne asi 1 s, upozornenie asi 2 s.
+  - Hovor z webu: push asi 0,5 s, celoobrazovkové prijatie hovoru na zamknutej obrazovke asi 1,4 s; prijatie a
+    zloženie fungujú (členstvo v hovore zmizne na oboch stranách).
+  - Budenie vysielačky: push asi 0,2–0,5 s, upozornenie „{meno} ťa volá na vysielačku“ do 1 s.
+- **Zamrznutie po prihlásení (ANR) – kód je v aplikácii od novembra, teda aj v stabilnom b63 na stránke na stiahnutie a v b65 (dist).** Hlavné vlákno čakalo v
+  `DefaultNotificationChannels` (`runBlocking`) na DataStore so zvukmi upozornení; závisí od načasovania (b64 raz
+  prešiel). Oprava: čaká sa najviac 2 s, inak sa kanály vytvoria s poslednými známymi verziami a zvuky sa doplnia
+  na pozadí. Opravené v b66/b67.
+- **Pushe od psst-wake pre psst push zariadenia išli do Sygnalu (502)** po presune brány na psst.pro (`url` pushera
+  je teraz brána, nie ntfy). Rozhoduje pushkey (`…/_psst/up/<téma>`) – týka sa aj budíčka pri overení zariadenia.
+- **Pozvánka na vysielačku po čerstvom prihlásení sa zahodila** („walkie-talkie room not known on this device“):
+  telefón ešte nepozná, ku ktorej miestnosti PTT miestnosť patrí. Server teraz posiela `parent_room_id` (z
+  obmedzeného pravidla vstupu PTT miestnosti); aplikácia ho uprednostní. iOS kľúč ignoruje (slovník).
+- **Hovor z webu na test:** web v DM miestnosti testovacích účtov poslal `rtc.notification` s `notification_type
+  "notification"` (zvonenie len ako upozornenie) – web DM miestnosť nepozná ako DM (`m.direct` účtov vytvorených
+  cez API). Na test sa z webového klienta poslala tá istá udalosť s `"ring"`. Skutočný DM z aplikácie zvoní; rozdiel
+  je v testovacích dátach, nie v ceste pushu.
+- Slovenský názov „Oznámenia riešení problémov“ (upstream) nahradený „Riešenie problémov s upozorneniami“.
+- `push:impl` unit testy: 9 zlyhaní (NotificationChannelsTest recreate*, AndroidBatteryOptimizationTest) existovali
+  už pred zmenou (D87, zvuky psst) – nie sú regresia.
+- Záloha servera pred opravami: `backups/apush-pre2-20261211T101620Z`, `backups/apush-pre3-20261211T122618Z`,
+  dokumentácia `backups/apush-docs-20261211T123136Z`.
+
+**D158 — Android 27.01.0 b66 (test) a b67 (stabilný, nevydaný) s pushom bez Google služieb (A-PUSH D).**
+- **b66 test** (`27.01.0-test-b66`): lokálny build, `PSST_RELEASE_CHANNEL=test` → `dist/test-android/` a testovací
+  kanál stránky na stiahnutie (APK arm64/armv7/x86_64, SHA-256 overené cez HTTPS, `latest-test.json`). Overený na
+  Pixeli 8 (D157).
+- **b67 stabilný**: APK + AAB podpísané len do `dist/android-b67-nevydane/` (`PSST_RELEASE_CHANNEL=none`) –
+  podľa dávky **nie** do Google Play ani na stránku na stiahnutie. Na stránke zostáva stabilný b63, ktorý má rovnaké riziko
+  zamrznutia po prihlásení (D157); vydanie b67 na stránku (a neskôr do Play) je rozhodnutie vlastníka. Pred Play
+  treba v Play Console deklarovať foreground service typu `remoteMessaging` (stream psst push).
+- Čísla: lokálne b66 a b67 → CI `OFFSET=9` (ďalší beh 59 → b68), BUILD.md upravený.
+- Vetva `r/27.01-push` v georgonr/psst-android, `psst` posunutá (fast-forward) na ňu.
