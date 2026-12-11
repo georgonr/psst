@@ -2,12 +2,12 @@
   "$comment": "Manifest dokumentácie psst.pro/docs (R-2701-UX H). pages = všetky témy v poradí obsahu (slug = URL https://psst.pro/docs/<sk|en>/<slug>, appky odkazujú presne na ne); guides = stránky bez povinných sekcií funkcie; releases = pre každú verziu slugy funkcií, ktoré priniesla alebo zmenila. Pravidlo (scripts/docs/check-docs.py): každý slug z pages a releases musí mať docs/site/sk/<slug>.md aj docs/site/en/<slug>.md s title a summary; každá stránka mimo guides má 7 povinných sekcií; v sk/ a en/ sú tie isté súbory; interné odkazy /docs/<lang>/<slug> vedú na existujúcu stránku; pre aktuálnu verziu (VERSION) existuje Čo je nové v oboch jazykoch. Nová funkcia vo vydaní = pridať jej slug do releases[<verzia>] a napísať obe stránky.",
   "pages": [
     "first-steps", "account", "verification", "chats", "groups", "channels", "communities", "threads",
-    "walkie-talkie", "calls", "round-video", "screen-protection", "welcome", "lora", "notifications",
+    "walkie-talkie", "calls", "round-video", "screen-protection", "welcome", "lora", "notifications", "notifications-without-google",
     "desktop-web", "install", "privacy", "faq", "changelog"
   ],
   "guides": ["first-steps", "faq", "changelog"],
   "releases": {
-    "27.01.0": ["communities", "channels", "welcome", "walkie-talkie", "round-video", "threads", "chats", "first-steps"],
+    "27.01.0": ["notifications-without-google", "communities", "channels", "welcome", "walkie-talkie", "round-video", "threads", "chats", "first-steps"],
     "26.12.0": ["channels", "threads", "chats", "round-video", "screen-protection", "desktop-web", "install"],
     "26.11.2": ["lora"],
     "26.11.1": ["chats", "screen-protection"]

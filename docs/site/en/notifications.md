@@ -34,7 +34,7 @@ Every user on their own devices. Settings apply to the device where you change t
 | Platform | Status |
 |---|---|
 | iPhone | Yes, through Apple (APNs). Calls through CallKit. |
-| Android | Yes, through Google (Firebase Cloud Messaging). On some phones (for example Samsung) you need to allow pop-ups, the lock screen and unrestricted battery. |
+| Android | Yes, through Google (Firebase Cloud Messaging); without Google services through psst's own push ([Notifications without Google services](/docs/en/notifications-without-google)). On some phones (for example Samsung) you need to allow pop-ups, the lock screen and unrestricted battery. |
 | Web | Yes, through Web Push, also with the tab in the background or closed, as long as the browser runs. Verified in Chrome; Firefox and Safari were not tested. |
 | Desktop (Windows, macOS) | Yes, while the app runs (also when closed to the tray or in the Dock). There is no push without the app running. |
 

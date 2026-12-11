@@ -34,7 +34,7 @@ Každý používateľ na svojich zariadeniach. Nastavenia platia pre to zariaden
 | Platforma | Stav |
 |---|---|
 | iPhone | Áno, cez Apple (APNs). Hovory cez CallKit. |
-| Android | Áno, cez Google (Firebase Cloud Messaging). Na niektorých telefónoch (napríklad Samsung) treba povoliť vyskakovacie okno, zamknutú obrazovku a batériu bez obmedzení. |
+| Android | Áno, cez Google (Firebase Cloud Messaging); bez služieb Google cez vlastný psst push ([Upozornenia bez Google služieb](/docs/sk/notifications-without-google)). Na niektorých telefónoch (napríklad Samsung) treba povoliť vyskakovacie okno, zamknutú obrazovku a batériu bez obmedzení. |
 | Web | Áno, cez Web Push, aj keď je karta na pozadí alebo zatvorená, ak beží prehliadač. Overené v Chrome; Firefox a Safari neboli testované. |
 | Desktop (Windows, macOS) | Áno, kým aplikácia beží (aj zatvorená do lišty alebo v Docku). Push na pozadí bez bežiacej aplikácie nie je. |
 
