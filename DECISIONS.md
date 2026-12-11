@@ -2360,3 +2360,69 @@ nenahráva“).
 - Kontrola stránky najprv zlyhala podľa D136: testovací kanál b66 bol starší ako stabilný b67 → vyčistený
   (`clear-test-channel.sh`, stránka ukazuje „Zatiaľ žiadna testovacia verzia“), potom `publish-android-page.sh`
   znova OK. `dist/android-b67-nevydane/` už netreba (rovnaké súbory sú v `dist/android/`).
+
+**D160 — LoRa: Meshtastic preč, psstCore (MeshCore companion cez Bluetooth) na Androide aj iPhone (LORA-CORE 1–3).**
+- **Prečo:** sieť Meshtastic je na Slovensku mŕtva; naše zariadenia majú firmvér psstCore (fork MeshCore v1.19.0,
+  georgonr/psstcore, BLE meno `psstCore-…`, slovenský preset 869,618 MHz / BW 62,5 / SF 7 / CR 5).
+- **Spoločná špecifikácia** pre obe platformy (formáty bajt po bajte rovnaké): rámce podľa `MyMesh.cpp` firmvéru
+  (pravda pred dokumentáciou), Nordic UART cez BLE, jeden príkaz naraz s timeoutom 5 s; po pripojení APP_START →
+  SELF_INFO, DEVICE_QUERY, čas, batéria, kontakty, kanály, vyzdvihnutie správ (aj na PUSH 0x83).
+- **Preset:** ak SELF_INFO nesedí (±1 kHz — firmvér drží frekvenciu ako float), raz SET_RADIO_PARAMS. Bajt
+  „repeat“ sa neposiela (firmvér povolí repeat len na 433 / 869,495 / 918 MHz). iOS b17 pri zapnutom repeat
+  posielal repeat=1 → na 869,618 by firmvér vrátil chybu; od iOS b18 sa bajt neposiela (ako Android).
+- **Automatická výmena kľúčov** v šifrovaných priamych rozhovoroch: `m.notice` s
+  `eu.macet.psst.meshcore_card {v, pubkey (64 hex), name, user_id}`; prijme sa len od odosielateľa = user_id,
+  nie vlastná, najnovšia vyhráva; potom ADD_UPDATE_CONTACT (flood). Android: karta sa spracuje pri otvorení
+  rozhovoru; pri štarte sa naša karta pošle do 30 posledných DM.
+- **Kanály:** súkromný = 16 B z CSPRNG (SecureRandom / SecRandomCopyBytes), zdieľaný ako `m.notice` s
+  `eu.macet.psst.meshcore_channel {v, name, secret (32 hex)}` len v šifrovanej miestnosti; verejný
+  `8b3387e9c5cdea6ac9e5edbaa115cd72`, #hashtag = SHA-256("#meno")[0:16] — oba vždy s varovaním.
+- **Zobrazenie:** správy LoRa sú vložené do časovej osi rozhovoru podľa času (Android aj iOS), značka 📡 LoRa + stav
+  (Odosiela sa / Odoslané / Doručené = PUSH 0x82 / Nedoručené); v rozhovoroch s prepojením LoRa majú bežné správy
+  „🌐 Internet“, inde nie (nič na rozlíšenie). Správy LoRa sú len lokálne v telefóne (nie v Matrixe).
+- **Offline / Len LoRa:** bez internetu + pripojené rádio + prepojený rozhovor → ponuka „Poslať cez LoRa“;
+  prepínač „Len LoRa“ na rozhovor (prílohy a hlas vypnuté).
+- **Úložisko:** Android `noBackupFilesDir/psst-core/<sha256(userId)>.json`, iOS kontajner appky (ochrana súborov
+  do prvého odomknutia); zmaže sa pri odhlásení. PIN sa nikdy neukladá ani neloguje (párovanie robí systém).
+- **Migrácia:** ak bolo spárované rádio Meshtastic, raz dialóg „LoRa odteraz cez psstCore“; staré dáta (kľúče,
+  karty) zmazané. Staré karty `eu.macet.psst.lab.lora_card` sa ignorujú.
+- **Šifrovanie (overené v zdrojáku firmvéru, nie z dokumentácie):** identity Ed25519, spoločný kľúč
+  `ed25519_key_exchange` (X25519); AES-128 **ECB** s nulovým zarovnaním + HMAC-SHA256 skrátený na **2 B**
+  (encrypt-then-MAC), statický kľúč pre dvojicu (bez doprednej utajenosti). Kanál: AES-128 s 16 B kľúčom, 1 B
+  hash kanála v hlavičke, meno odosielateľa v šifrovanom texte. Bez kľúčov uzly vidia: typ trasy a paketu,
+  1 B hash cieľa a zdroja (DM), trasu (hash každého opakovača `path_hash_mode+1` B, u nás 2 B), veľkosť, ACK
+  (nešifrovaný CRC). Advert je nešifrovaný a podpísaný (kľúč, meno, poloha ak je nastavená — psst ju nenastavuje).
+  Pravdivo na psst.pro/docs/<sk|en>/lora.
+- **Android logy:** tag `PsstCore` cez `android.util.Log` (Timber v release nič nepíše) — len prefixy kľúčov a dĺžky.
+- **Oprava z Pixelu:** po zrušení dialógu PIN sa appka znova pripájala každých 8/16/30 s a pýtala PIN dookola →
+  párovať smie len pripojenie spustené používateľom; chýbajúce spárovanie zastaví automatické pripájanie.
+  iOS to otestované nemá (iPhone nebol k dispozícii).
+
+**D161 — LORA-CORE: test na reálnych doskách, opravy z testu, buildy.**
+- **Zostava:** Pixel 8 (GrapheneOS, psst test b68, účet qa-lora-a) ↔ Bluetooth ↔ Heltec WiFi LoRa 32 V2.1 „SK Geo Blue“
+  ~ LoRa 869,618 MHz ~ LilyGO T-LoRa V2.1-1.6 „sk-geo-ornblu“ ↔ Bluetooth ↔ Mac (knižnica meshcore 2.3.24, skript
+  `mac_peer.py`, za psst strana qa-lora-b na webe). Obe dosky firmvér v1.19.0-psstcore.1, preset sedel (appka nič
+  nemenila: „preset ok“), dosky ležali vedľa seba. PIN-y zadal Geo priamo na zariadení (Mac: PIN z displeja LilyGO;
+  Pixel: PIN Heltecu) — nikde neuložené ani nevypísané.
+- **Výsledky** (čas = od odoslania po potvrdenie):
+  | test | doručené | čas | signál |
+  |---|---|---|---|
+  | DM Pixel → doska B | áno | ACK 2,13 s (flood, prvá správa) | B prijala ~0,75 s po odoslaní |
+  | DM doska B → Pixel | áno | ACK 0,7 s | RSSI −13 dBm, SNR 9,0 dB |
+  | DM v režime lietadlo (bez Wi-Fi, BT zapnutý), oba smery | áno | ACK 0,55 s (priama trasa) | −12 dBm / 9,75 dB |
+  | ponuka „Poslať cez LoRa“ offline, oba smery | áno | ACK 0,55 s | −12 dBm / 10,5 dB |
+  | súkromný kanál v skupine, Pixel → B a späť | áno | odpoveď o 3 s | −13 dBm / 9,25 dB |
+  Výmena kľúčov: karty v šifrovanom DM, obe strany prijali, kontakt na Helteci pridaný automaticky. Tajomstvo
+  kanála prešlo len cez šifrovaný psst (na Macu len do súboru 600, potom zmazané z dosky). 🌐 Internet aj 📡 LoRa
+  značky sedia; kartu ani zdieľanie kanála časová os neukazuje ako bublinu. Snímky: `docs/lora-core/01–08` (08 = kanály na obrazovke LoRa s varovaním pri verejnom kanáli).
+- **Nájdené a opravené:** (1) v DM boli správy LoRa nad oddeľovačom „Dnes“ — zbalená skupina zmien miestnosti sa
+  radila podľa najnovšej udalosti; teraz podľa prvej a správa LoRa ostane pod oddeľovačom svojho dňa (3 unit testy;
+  iOS to nemá, oddeľovače tam majú čas). (2) Doska čaká na PIN len ~28 s (SMP timeout, `BOND_NONE` hciReason 0x69) —
+  text pri párovaní a docs teraz hovoria „do 30 sekúnd, inak vyhľadajte a ťuknite znova“ (Android, iOS, SK/EN).
+  (3) iOS bajt repeat (D160).
+- **Nepodstatné, nechané:** odstránenie kanála na obrazovke LoRa je bez potvrdenia; čas „naposledy počutý“ pri
+  cudzích uzloch ukazuje ich vlastné (niekedy zlé) hodiny.
+- **Upratané:** kanály testu zmazané z oboch dosiek (na LilyGO ostali pôvodné Public a #nitra, na Helteci Public),
+  testovací kontakt z LilyGO zmazaný; Pixel odhlásený (dáta LoRa zmazané), qa-lora-a/b deaktivované, ich 2 miestnosti
+  zálohované (`backups/qa-lora-rooms-20261211-1832.json`) a zmazané. Spárovanie Pixelu s Heltecom a Macu s LilyGO v
+  nastaveniach Bluetooth ostáva (Geo môže zabudnúť).
