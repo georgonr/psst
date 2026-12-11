@@ -188,6 +188,7 @@ services:
       SERVER_NAME: ${SERVER_NAME}
       WAKE_APP_IDS: ${ANDROID_PUSH_APP_IDS:-eu.macet.psst} ${WEB_PUSH_APP_ID:-eu.macet.psst.web}
       PTT_APP_ID: eu.macet.psst.ptt   # vysielačka iPhone (R-2701 F, D133): Sygnal app s push_type pushtotalk
+      VOIP_APP_ID: eu.macet.psst.voip # hovory iPhone (R-2701-IOS2, D151): Sygnal app s push_type voip; tokeny v /data
     volumes:
       - ./secrets/admin-run:/secrets:ro   # admin_token (UID 10001, viď admin_secrets v scripts/lib.sh)
       - ./data/ptt:/data                  # PTT tokeny iPhonov na miestnosť (600, UID 10001)

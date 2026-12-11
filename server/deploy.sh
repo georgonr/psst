@@ -349,7 +349,10 @@ if [ -n "$APNS_KEY" ] && [ -n "${APPLE_TEAM_ID:-}" ]; then
   # vysielačka (R-2701 F, D133): Apple PushToTalk — topic <bundle>.voip-ptt, push type pushtotalk, len production
   SYG_APPS+="$(printf '  %s:\n    type: apns\n    keyfile: /apns/%s\n    key_id: %s\n    team_id: %s\n    topic: eu.macet.psst.voip-ptt\n    push_type: pushtotalk\n    platform: production\n ' \
     "eu.macet.psst.ptt" "$(basename "$APNS_KEY")" "$KEY_ID" "$APPLE_TEAM_ID")"$'\n'
-  log "iOS push: Sygnal → APNs (kľúč $KEY_ID, tím $APPLE_TEAM_ID; vysielačka eu.macet.psst.ptt)"
+  # hovory (R-2701-IOS2, D151): PushKit VoIP — topic <bundle>.voip, push type voip, len production
+  SYG_APPS+="$(printf '  %s:\n    type: apns\n    keyfile: /apns/%s\n    key_id: %s\n    team_id: %s\n    topic: eu.macet.psst.voip\n    push_type: voip\n    platform: production\n ' \
+    "eu.macet.psst.voip" "$(basename "$APNS_KEY")" "$KEY_ID" "$APPLE_TEAM_ID")"$'\n'
+  log "iOS push: Sygnal → APNs (kľúč $KEY_ID, tím $APPLE_TEAM_ID; vysielačka eu.macet.psst.ptt, hovory eu.macet.psst.voip)"
 else
   [ -n "$APNS_KEY" ] && warn "APNs kľúč je nahraný, ale chýba --apple-team-id → iOS push vypnutý"
   log "iOS push: vypnutý (secrets/apns/AuthKey_<KEY_ID>.p8 + --apple-team-id)"

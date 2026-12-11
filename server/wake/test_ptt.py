@@ -23,7 +23,12 @@ assert r("register","Bearer A",{"room_id":G,"token":"ab"*16})==404   # not a PTT
 assert r("register","Bearer A",{"room_id":P,"token":"xyz"})==400
 assert r("wake","Bearer X",{"room_id":P})==401
 assert r("wake","Bearer A",{"room_id":P})==204
-assert len(sent)==1 and [x["pushkey"] for x in sent[0]["notification"]["devices"]]==["cd"*16], sent
+import base64
+assert len(sent)==1 and [x["pushkey"] for x in sent[0]["notification"]["devices"]]==[base64.b64encode(bytes.fromhex("cd"*16)).decode()], sent
+# Sygnal's APNs pushkin base64-decodes the pushkey: it must give back the iPhone's token (D150)
+assert base64.b64decode(sent[0]["notification"]["devices"][0]["pushkey"]).hex()=="cd"*16
+assert r("members","Bearer A",{"room_id":P})==(200,{"connected":["@a:psst.pro","@b:psst.pro"]})
+assert r("members","Bearer C",{"room_id":P})==403
 assert sent[0]["notification"]["devices"][0]["data"]["default_payload"]=={"psst_ptt":{"room_id":P,"sender":"@a:psst.pro"}}
 assert r("unregister","Bearer B",{"room_id":P})==204
 assert r("wake","Bearer A",{"room_id":P})==204 and len(sent)==1

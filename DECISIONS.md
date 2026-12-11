@@ -2196,3 +2196,41 @@ nenahráva“).
   záznamy a spodná lišta iPhonu len na zariadení; Diagnostika (D144) ukáže, kde to padá. Oprava zvonenia (D148) nie
   je v b15.
 - **Android, web, desktop:** bez zmeny; čo preniesť je v D147.
+
+## iPhone: zvonenie hovorov a vysielačka natívne (dávka R-2701-IOS2, 2026-12-11)
+
+**D150 — Vysielačka sa „odpájala“: každý budíček PushToTalk zlyhal na serveri (R-2701-IOS2, príčina 3).**
+- **Zistené zo záznamov servera (nie odhad):** každý budíček vysielačky na iPhone (8. a 9. 12., `psst-wake` → Sygnal →
+  APNs) skončil `400 BadDeviceToken` a token sa zahodil. Sygnal (`apnspushkin`) každý pushkey dekóduje z base64
+  (`b64decode(pushkey).hex()`); appka posiela token PushToTalk v hex a `psst-wake` ho Sygnalu odovzdal bez prevodu →
+  APNs dostal nezmysel. Zatvorený alebo zamknutý iPhone sa preto nikdy nezobudil — vyzeralo to, že sa odpojil.
+- **Oprava (server, bez nového buildu):** `psst-wake` drží token v hex a Sygnalu ho dáva v base64 (`_b64`); odmietnuté
+  tokeny sa párujú v oboch tvaroch. Test `server/wake/test_ptt.py` overí, že Sygnal z pushkey dostane späť ten istý token.
+- **Nové:** `POST /_psst/ptt/members` → kto má vysielačku pripojenú na iPhone (registrovaný token), len pre členov;
+  budíček zároveň pozve členov bez tokenu: jeden alert push cez ich iPhone pusher s `psst_ptt_invite` (NSE ukáže
+  „X ťa volá na vysielačku“ s „Pripojiť“), najviac raz za 10 min na člena a miestnosť. Android/web pozvánku zatiaľ
+  nedostávajú (prenesie sa neskôr).
+- Záloha pred zmenou: `server/backups/ios2-pre-20261211-075750/wake-nginx-sygnal.tgz` (wake, nginx šablóna + vyrenderovaný
+  psst.conf, sygnal.yaml, compose.yml, deploy.sh, data/ptt). Reštartovaný len `psst-wake` a `sygnal`, nginx len
+  `nginx -t` + reload.
+
+**D151 — Hovory na iPhone nezvonili: NSE nemá oprávnenie na odovzdanie hovoru, zvoní server cez PushKit
+(R-2701-IOS2 A, príčina 1).**
+- **Zistené z podpísaného buildu a záznamov CI (nie zo zariadenia — iPhone nebol pripojený):** hovor na zatvorenom
+  iPhone ide cez NSE → `CXProvider.reportNewIncomingVoIPPushPayload`; to Apple dovolí len NSE s oprávnením
+  `com.apple.developer.usernotifications.filtering`. Profil NSE ho nemá (Apple ho udeľuje na žiadosť), krok
+  „Archive + export IPA“ ho preto v **každom** builde odstráni (varovanie v behoch 44690788713 … 48019938035, teda aj
+  26.12) a podpísané NSE v b15 ho nemá. Volanie zlyhá a NSE ukáže obyčajné oznámenie — presne to, čo vidí Geo.
+  Zvonenie fungovalo len vtedy, keď appka ešte bežala a hovor zachytila sama; D148 (hypotézy) tým nahrádza zistenie.
+- **Oprava bez čakania na Apple:** server pošle skutočný PushKit VoIP push. nginx zrkadlí každé
+  `PUT …/state/org.matrix.msc3401.call.member/…` do `psst-wake` (Synapse odpovedá nezmenene); keď niekto **začne**
+  hovor v miestnosti s presne dvoma členmi (nie vysielačka, nikto iný ešte nie je v hovore, nie opakované PUT do 60 s),
+  druhý člen dostane na všetky registrované VoIP tokeny jeden push (Sygnal app `eu.macet.psst.voip`, topic
+  `eu.macet.psst.voip`, push type voip, production) s `psst_voip` {miestnosť, volajúci, jeho zobrazované meno, audio/video,
+  platnosť 45 s}. Obsah správ nikdy; zobrazované meno volajúceho ide cez Apple (CallKit ho musí ukázať hneď, appka
+  ho na pozadí nestihne zistiť) — vedomý kompromis. Appka od b16 registruje VoIP token (`/_psst/voip/register`) a
+  každý VoIP push okamžite hlási CallKitu. VoIP a PushToTalk sú nezávislé (iné topicy, tokeny aj Sygnal app).
+- **26.12 v App Store:** VoIP token neregistruje, nedostane nič nové; jeho cesta (NSE) je nezmenená. Žiadosť o
+  oprávnenie filtering u Apple ostáva vhodná (potom by zvonilo aj cez NSE), ale už nie je podmienkou.
+- Overené naživo dočasnými účtami `qa-2701ios2-a/b`: začiatok hovoru 1:1 → VoIP push do APNs (falošný token →
+  `BadDeviceToken`, token zahodený), odchod z hovoru, vysielačka a skupina nezvonia, Synapse odpovedá 200.
