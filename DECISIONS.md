@@ -2281,3 +2281,29 @@ nenahráva“).
   izby zálohované `backups/qa-2701ios2-rooms-20261211-100218` a zmazané, účty deaktivované, ich tokeny odstránené.
 - **Neoverené (iPhone nebol pripojený):** hlas natívnej vysielačky (úroveň zvuku na prijímacej strane), ostanie
   pripojenie po zamknutí/zatvorení, CallKit pri zamknutom telefóne — návod pre Geo v reporte.
+
+**D156 — Vlastný push server pre Android bez Google služieb (A-PUSH A).**
+- **ntfy v2.38.4** ako samostatný psst kontajner `ntfy` (profil sygnal, sieť psst, bez verejného portu, bez webu,
+  prihlasovania a rezervácií; vyrovnávacia pamäť 24 h v `data/ntfy`). Zvonka len cez existujúci nginx na 443.
+- **Adresa: `https://chat.psst.pro/_psst/up`, nie `push.psst.pro`.** Doména psst.pro je u GoDaddy a DNS záznam
+  `push` nemám ako vytvoriť (prístup k DNS nemám); `push.psst.pro` dnes nemá záznam ani nie je v certifikáte.
+  Presun neskôr: A záznam `push` → server, doplniť SAN do certifikátu, nový server blok s rovnakými location.
+  Prihlásené telefóny by si po zmene adresy museli znova zaregistrovať pusher (aplikácia to robí pri štarte).
+- **Matrix push brána:** `…/_psst/up/_matrix/push/v1/notify` v psst-wake. GET = UnifiedPush discovery
+  (`{"unifiedpush":{"gateway":"matrix"}}`); POST prijíma len zo servera (127.0.0.1, 172.16.0.0/12, verejná IP servera
+  – Synapse ide cez interný alias chat.psst.pro), inak 403. Pushkey musí byť `…/_psst/up/<téma>`, téma
+  `up` + 10–64 znakov [A-Za-z0-9]; inak `rejected` (Synapse pusher zruší). Publikuje do `http://ntfy:80/<téma>`.
+- **Telefón** smie len odoberať svoju tému: `GET …/_psst/up/<téma>/(json|sse|ws)`; publikovanie zvonka, koreň ntfy
+  a ostatné cesty sú zakázané (403/404). Téma je náhodná (≥ 128 bitov) – funguje ako tajný kľúč odberu.
+- **Pushe, ktoré skladá psst-wake** (budíček pri overení zariadenia, pozvánka na vysielačku): zariadenia s
+  `data.url` začínajúcim `…/_psst/up/` idú rovno do ntfy, ostatné cez Sygnal (bez `url`). Pozvánka
+  `psst_ptt_invite` teraz ide aj na Android pushery (`eu.macet.psst`, FCM aj UnifiedPush) – aplikácia ju použije na
+  zobudenie vysielačky.
+- **Čo push server vidí:** to isté čo Sygnal pri FCM – Synapse posiela `event_id_only`: ID udalosti a miestnosti,
+  počet neprečítaných, app_id, pushkey (tému), čas a veľkosť. **Obsah správ, mená ani odosielateľa nevidí** (pre
+  hovory a pozvánky na vysielačku vidí ID miestnosti a Matrix ID volajúceho, ako dnes pri FCM). ntfy ukladá správy
+  max. 24 h, aby ich telefón po výpadku spojenia dostal; IP adresy telefónov vidí nginx/ntfy v logoch (rotácia ako
+  ostatné kontajnery). Google ani iná tretia strana sa do cesty nedostane.
+- Testy `server/wake/test_up.py` (brána, odmietnutie cudzích kľúčov, rozdelenie ntfy/Sygnal), `test_voip.py`
+  (pozvánka aj na Android). Záloha pred zmenou: `backups/apush-pre-20261211T094852Z`. Po nasadení: healthcheck OK,
+  prihlásenie/API 200, chránené účty aktívne (účet `mac` na serveri neexistuje).

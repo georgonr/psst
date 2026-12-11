@@ -32,8 +32,9 @@ ptt=lambda a,t,b: app.ptt(a,t,json.dumps(b).encode())
 assert ptt("register","Bearer A",{"room_id":P,"token":"ab"*16})==204
 assert ptt("wake","Bearer A",{"room_id":P})==204
 inv=[n for n in sent if n["notification"]["type"]=="eu.macet.psst.ptt_invite"]
-assert len(inv)==1 and len(inv[0]["notification"]["devices"])==1, sent
+assert len(inv)==1 and len(inv[0]["notification"]["devices"])==2, sent   # iPhone + Android (A-PUSH)
 dev=inv[0]["notification"]["devices"][0]
+assert inv[0]["notification"]["devices"][1]["app_id"]=="eu.macet.psst"
 assert dev["pushkey"]=="QkI=" and "url" not in dev["data"]
 assert dev["data"]["default_payload"]=={"aps":{"mutable-content":1},"psst_ptt_invite":{"room_id":P,"sender":"@a:psst.pro"}}
 assert ptt("wake","Bearer A",{"room_id":P})==204

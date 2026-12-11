@@ -215,7 +215,7 @@ umask 022
 # ----------------------------------------------------------------- 3. render
 mkdir -p data/config/coturn data/config/synapse data/config/livekit data/config/nginx data/config/nginx-main \
          data/config/element-call data/config/app-default data/config/mas \
-         data/config/sygnal data/synapse data/postgres data/certbot/conf data/certbot/www \
+         data/config/sygnal data/config/ntfy data/ntfy data/synapse data/postgres data/certbot/conf data/certbot/www \
 
 chmod 700 data
 
@@ -322,6 +322,9 @@ if [ -n "${WEB_DOMAIN:-}" ]; then
 else
   rm -rf data/config/app-default/www data/config/nginx/www.conf
 fi
+
+# psst push (A-PUSH, D156): ntfy pre Android bez Google služieb (statická konfigurácia, bez tajomstiev)
+install -m 644 templates/ntfy/server.yml data/config/ntfy/server.yml
 
 # Sygnal (vlastná push brána): Android cez FCM HTTP v1, iOS cez APNs — každé len ak je nahraný kľúč
 APNS_KEY="$(ls secrets/apns/AuthKey_*.p8 2>/dev/null | head -1 || true)"
@@ -464,7 +467,7 @@ if [ -n "$CFG_BEFORE" ]; then
       nginx|nginx-main|app-default) RESTART+=" nginx" ;;
       synapse) RESTART+=" synapse lk-jwt-service" ;;
       mas-ui) RESTART+=" mas" ;;
-      livekit|mas|coturn|element-call|sygnal) RESTART+=" $d" ;;
+      livekit|mas|coturn|element-call|sygnal|ntfy) RESTART+=" $d" ;;
     esac
   done
   RESTART="$(printf '%s\n' $RESTART | sort -u | tr '\n' ' ')"

@@ -1,0 +1,29 @@
+"""psst push (A-PUSH, D156): Matrix push gateway → ntfy, and routing of psst-built pushes."""
+import json, os, tempfile
+d = tempfile.mkdtemp(); open(d + "/admin", "w").write("adm")
+os.environ.update(SERVER_NAME="psst.pro", UP_BASE="https://chat.psst.pro/_psst/up", PTT_STORE=d + "/p.json",
+                  VOIP_STORE=d + "/v.json", ADMIN_TOKEN_FILE=d + "/admin")
+import app
+pub = []; syg = []
+app._ntfy_publish = lambda topic, body: pub.append((topic, json.loads(body))) or True
+app._call = lambda m, url, body=None, **k: syg.append(body) or {"rejected": []}
+B = "https://chat.psst.pro/_psst/up/"
+T = "upAbCdEfGh1234567890abcdefghijXY"
+assert app.up_gateway("GET", b"") == (200, {"unifiedpush": {"gateway": "matrix"}})
+assert app.up_gateway("POST", b"nope")[0] == 400
+note = {"notification": {"event_id": "$e", "room_id": "!r", "counts": {"unread": 1}, "devices": [
+    {"app_id": "eu.macet.psst", "pushkey": B + T},
+    {"app_id": "eu.macet.psst", "pushkey": "https://evil.example/" + T},
+    {"app_id": "eu.macet.psst", "pushkey": B + "bad/../x"}]}}
+code, res = app.up_gateway("POST", json.dumps(note).encode())
+assert code == 200 and res["rejected"] == ["https://evil.example/" + T, B + "bad/../x"], res
+assert len(pub) == 1 and pub[0][0] == T and pub[0][1]["notification"]["event_id"] == "$e"
+assert pub[0][1]["notification"]["devices"] == [{"app_id": "eu.macet.psst", "pushkey": B + T}]
+# psst-built pushes: UP devices straight to ntfy, the rest to Sygnal without "url"
+pub.clear()
+r = app._notify({"notification": {"type": "x", "devices": [
+    {"app_id": "eu.macet.psst", "pushkey": B + T, "data": {"url": B + "_matrix/push/v1/notify"}},
+    {"app_id": "eu.macet.psst", "pushkey": "fcm", "data": {"url": "https://chat.psst.pro/_matrix/push/v1/notify", "format": "event_id_only"}}]}})
+assert r == {"rejected": []} and len(pub) == 1 and len(syg) == 1
+assert syg[0]["notification"]["devices"] == [{"app_id": "eu.macet.psst", "pushkey": "fcm", "data": {"format": "event_id_only"}}]
+print("all ok")

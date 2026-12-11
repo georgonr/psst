@@ -66,6 +66,7 @@ PTT_MARKER_EVENT = "$psst_ptt_wake_" + "0" * 29
 PTT_TYPE = "eu.macet.psst.ptt"
 PTT_INVITE_EVENT = "$psst_ptt_invite_" + "0" * 27
 PTT_INVITE_INTERVAL = float(os.environ.get("PTT_INVITE_INTERVAL", "600"))
+ANDROID_APP_IDS = set(os.environ.get("ANDROID_PTT_APP_IDS", "eu.macet.psst").split())   # A-PUSH: walkie invite/wake
 IOS_ALERT_APP_IDS = set(os.environ.get("IOS_ALERT_APP_IDS", "eu.macet.psst.ios.prod eu.macet.psst.ios.dev").split())
 VOIP_APP_ID = os.environ.get("VOIP_APP_ID", "eu.macet.psst.voip")
 VOIP_STORE = os.environ.get("VOIP_STORE", "/data/voip-tokens.json")
@@ -73,6 +74,10 @@ VOIP_RING_SECONDS = int(os.environ.get("VOIP_RING_SECONDS", "45"))
 RING_DEDUP = float(os.environ.get("RING_DEDUP", "60"))
 VOIP_MARKER_EVENT = "$psst_voip_ring_" + "0" * 28
 CALL_MEMBER = "org.matrix.msc3401.call.member"
+# psst push (A-PUSH, D156): Matrix push gateway for the Android app without Google services (UnifiedPush over ntfy)
+UP_BASE = os.environ.get("UP_BASE", "").rstrip("/")          # https://chat.psst.pro/_psst/up
+NTFY_URL = os.environ.get("NTFY_URL", "http://ntfy:80").rstrip("/")
+UP_TOPIC_RE = __import__("re").compile(r"^up[A-Za-z0-9]{10,64}$")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("psst-wake")
@@ -120,7 +125,7 @@ def wake(auth_header: str, body: bytes):
             continue
         if "*" not in targets and p.get("device_id") and p["device_id"] not in targets:
             continue
-        data = {k: v for k, v in (p.get("data") or {}).items() if k != "url"}
+        data = dict(p.get("data") or {})   # url kept: psst push devices are routed by it (_notify)
         devices.append({"app_id": p["app_id"], "pushkey": p["pushkey"], "pushkey_ts": p.get("ts", 0), "data": data})
     if not devices:
         log.info("wake for %s: no psst Android/web pusher", _short(user))
@@ -129,7 +134,7 @@ def wake(auth_header: str, body: bytes):
         "event_id": MARKER_EVENT, "room_id": MARKER_ROOM, "type": "m.key.verification.request",
         "sender": user, "prio": "high", "counts": {"unread": 0}, "devices": devices}}
     try:
-        res = _call("POST", f"{SYGNAL}/_matrix/push/v1/notify", body=note)
+        res = _notify(note)
         log.info("wake for %s: %d device(s), rejected=%d", _short(user), len(devices), len(res.get("rejected", [])))
     except Exception as e:  # noqa: BLE001 — best effort, the verification itself is unaffected
         log.warning("wake for %s failed: %s", _short(user), e)
@@ -268,7 +273,8 @@ _invite_last: dict[tuple, float] = {}
 
 def _ios_pushers(user: str, admin: str) -> list:
     pushers = _call("GET", f"{SYNAPSE}/_synapse/admin/v1/users/{urllib.parse.quote(user)}/pushers", admin).get("pushers", [])
-    return [p for p in pushers if p.get("kind") == "http" and p.get("app_id") in IOS_ALERT_APP_IDS]
+    return [p for p in pushers if p.get("kind") == "http" and (p.get("app_id") in IOS_ALERT_APP_IDS
+                                                                 or p.get("app_id") in ANDROID_APP_IDS)]
 
 
 def _ptt_invite(room_id: str, sender: str, users: set, admin: str) -> None:
@@ -289,7 +295,7 @@ def _ptt_invite(room_id: str, sender: str, users: set, admin: str) -> None:
         with _ptt_lock:
             _invite_last[(room_id, target)] = now
         for p in pushers:
-            data = {k: v for k, v in (p.get("data") or {}).items() if k != "url"}
+            data = dict(p.get("data") or {})
             payload = dict(data.get("default_payload") or {})
             payload["psst_ptt_invite"] = {"room_id": room_id, "sender": sender}
             data["default_payload"] = payload
@@ -299,7 +305,7 @@ def _ptt_invite(room_id: str, sender: str, users: set, admin: str) -> None:
     note = {"notification": {"event_id": PTT_INVITE_EVENT, "room_id": room_id, "type": "eu.macet.psst.ptt_invite",
                              "sender": sender, "prio": "high", "counts": {"unread": 0}, "devices": devices}}
     try:
-        res = _call("POST", f"{SYGNAL}/_matrix/push/v1/notify", body=note)
+        res = _notify(note)
         log.info("ptt invite by %s: %d device(s), rejected=%d", _short(sender), len(devices), len(res.get("rejected", [])))
     except Exception as e:  # noqa: BLE001
         log.warning("ptt invite failed: %s", e)
@@ -428,6 +434,64 @@ def call_member(auth_header: str, path: str, body: bytes) -> None:
         log.warning("voip ring failed: %s", e)
 
 
+# --- psst push: Matrix push gateway → ntfy (A-PUSH, D156) ---------------------------------------------------------
+def _up_topic(pushkey: str):
+    if not UP_BASE or not isinstance(pushkey, str) or not pushkey.startswith(UP_BASE + "/"):
+        return None
+    topic = pushkey[len(UP_BASE) + 1:].split("?", 1)[0]
+    return topic if UP_TOPIC_RE.match(topic) else None
+
+
+def _ntfy_publish(topic: str, body: bytes) -> bool:
+    req = urllib.request.Request(f"{NTFY_URL}/{topic}", data=body, method="POST",
+                                 headers={"Content-Type": "application/json", "X-Priority": "5"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return 200 <= r.status < 300
+    except Exception as e:  # noqa: BLE001
+        log.warning("up publish failed: %s", e)
+        return False
+
+
+def up_gateway(method: str, body: bytes):
+    """POST {UP_BASE}/_matrix/push/v1/notify — the Matrix push gateway API; each device's pushkey is
+    {UP_BASE}/<topic>, the whole notification goes to that ntfy topic (what a UnifiedPush gateway delivers)."""
+    if method == "GET":
+        return 200, {"unifiedpush": {"gateway": "matrix"}}
+    try:
+        note = json.loads(body or b"{}")["notification"]
+        devices = note["devices"]
+    except (ValueError, KeyError, TypeError):
+        return 400, {"errcode": "M_BAD_JSON", "error": "notification.devices required"}
+    rejected = []
+    for d in devices if isinstance(devices, list) else []:
+        topic = _up_topic(d.get("pushkey"))
+        if topic is None:
+            rejected.append(d.get("pushkey"))
+            continue
+        one = dict(note)
+        one["devices"] = [d]
+        _ntfy_publish(topic, json.dumps({"notification": one}).encode())
+    log.info("up gateway: %d device(s), rejected=%d", len(devices), len(rejected))
+    return 200, {"rejected": rejected}
+
+
+def _notify(note: dict) -> dict:
+    """Sends a notification built here: psst push devices straight to ntfy, the rest through Sygnal."""
+    devices = note["notification"]["devices"]
+    up = [d for d in devices if (d.get("data") or {}).get("url", "").startswith(UP_BASE + "/") and UP_BASE]
+    rest = [d for d in devices if d not in up]
+    rejected = []
+    if up:
+        sub = {"notification": dict(note["notification"], devices=up)}
+        rejected += up_gateway("POST", json.dumps(sub).encode())[1]["rejected"]
+    if rest:
+        rest = [dict(d, data={k: v for k, v in (d.get("data") or {}).items() if k != "url"}) for d in rest]
+        sub = {"notification": dict(note["notification"], devices=rest)}
+        rejected += _call("POST", f"{SYGNAL}/_matrix/push/v1/notify", body=sub).get("rejected", [])
+    return {"rejected": rejected}
+
+
 def _short(user: str) -> str:
     # logs: no full user ids
     return user[:4] + "…"
@@ -461,6 +525,15 @@ class Handler(BaseHTTPRequestHandler):
                 if out:
                     self.wfile.write(out)
                 return
+        if self.path.split("?")[0].endswith("/_psst/up/_matrix/push/v1/notify"):
+            code, payload = up_gateway(self.command, body)
+            out = json.dumps(payload).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+            return
         self.send_response(204)
         self.end_headers()
         if auth and "/sendToDevice/m.key.verification.request/" in self.path:
@@ -471,6 +544,8 @@ class Handler(BaseHTTPRequestHandler):
     do_POST = do_PUT
 
     def do_GET(self):
+        if self.path.split("?")[0].endswith("/_psst/up/_matrix/push/v1/notify"):
+            return self.do_PUT()
         self.send_response(200 if self.path == "/healthz" else 404)
         self.end_headers()
 

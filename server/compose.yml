@@ -176,6 +176,24 @@ services:
       - ./secrets/webpush:/webpush:ro   # VAPID kľúč pre web push (D76)
     networks: [psst]
 
+  # psst push (A-PUSH, D156): UnifiedPush server (ntfy) pre Android bez Google služieb. Len v sieti psst, zvonka cez
+  # nginx (GET stream); publikuje len brána v psst-wake. Žiadny nový verejný port.
+  ntfy:
+    image: docker.io/binwiederhier/ntfy:v2.38.4
+    command: serve --config /etc/ntfy/server.yml
+    profiles: ["sygnal"]
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      - ./data/config/ntfy/server.yml:/etc/ntfy/server.yml:ro
+      - ./data/ntfy:/var/cache/ntfy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 -O- http://localhost:80/v1/health | grep -q healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks: [psst]
+
   # Budíček pri žiadosti o overenie zariadenia (DECISIONS D68): nginx sem zrkadlí m.key.verification.request,
   # služba overí token a pošle cez Sygnal push na psst Android telefóny toho istého používateľa.
   psst-wake:
@@ -189,6 +207,8 @@ services:
       WAKE_APP_IDS: ${ANDROID_PUSH_APP_IDS:-eu.macet.psst} ${WEB_PUSH_APP_ID:-eu.macet.psst.web}
       PTT_APP_ID: eu.macet.psst.ptt   # vysielačka iPhone (R-2701 F, D133): Sygnal app s push_type pushtotalk
       VOIP_APP_ID: eu.macet.psst.voip # hovory iPhone (R-2701-IOS2, D151): Sygnal app s push_type voip; tokeny v /data
+      UP_BASE: https://${MATRIX_DOMAIN}/_psst/up   # psst push (A-PUSH, D156): brána Matrix → ntfy
+      NTFY_URL: http://ntfy:80
     volumes:
       - ./secrets/admin-run:/secrets:ro   # admin_token (UID 10001, viď admin_secrets v scripts/lib.sh)
       - ./data/ptt:/data                  # PTT tokeny iPhonov na miestnosť (600, UID 10001)
