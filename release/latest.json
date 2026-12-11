@@ -69,14 +69,14 @@
  },
  "ios": {
   "version": "27.01.0",
-  "build": 16,
+  "build": 18,
   "date": "20261211",
-  "note": "27.01.0 R-2701-IOS2: zvonenie cez PushKit, vysielačka natívne",
+  "note": "psst 27.01.0 (LORA-CORE): psstCore LoRa — repeat byte fix, PIN hint 30 s",
   "dir": "ios",
   "files": [
    {
-    "name": "psst-ios-20261211-b16.ipa",
-    "sha256": "afb629220ef5c611b0b207f2f45085b4977903f649d194e0011020a0198ab536"
+    "name": "psst-ios-20261211-b18.ipa",
+    "sha256": "77c288abfbca1bfd8597a486db2b1f7853112d0da27e4b43fb6fbd6f1012c155"
    }
   ]
  }

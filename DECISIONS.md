@@ -2426,3 +2426,15 @@ nenahráva“).
   testovací kontakt z LilyGO zmazaný; Pixel odhlásený (dáta LoRa zmazané), qa-lora-a/b deaktivované, ich 2 miestnosti
   zálohované (`backups/qa-lora-rooms-20261211-1832.json`) a zmazané. Spárovanie Pixelu s Heltecom a Macu s LilyGO v
   nastaveniach Bluetooth ostáva (Geo môže zabudnúť).
+
+**D162 — LORA-CORE buildy 27.01.0 (Android test b69, stabilný b70 len v dist, iOS b18), CI OFFSET 12.**
+- **Android test b69** (`psst` = `r/27.01-lora` @ 2c8a21ca v georgonr/psst-android): testovací kanál stránky
+  sťahovania, SHA-256 overené (`release/latest-test.json`). b68 bol len lokálny test na Pixeli (nevydaný).
+- **Android stabilný b70** (APK arm64/armv7/x86_64 + AAB): `PSST_RELEASE_CHANNEL=none` →
+  `dist/android-b70-stable-nevydane/`, nikam nenahraný; stránka ďalej ukazuje stabilný b67. Pred odoslaním do Play
+  ho treba najprv dať na stránku (D119: `publish-android-page.sh stable …`).
+- **iOS b18** (`psst` = `r/27.01-lora` @ 3dd9f3c v georgonr/psst-ios): TestFlight, interná skupina psst, nič do
+  review; IPA v `dist/ios/`. b17 (prvý LoRa build) je nahradený (oprava bajtu repeat, text PIN 30 s).
+- **CI:** 2 behy z povolených 4 (oba iOS). `OFFSET=12` v `android.yml` (ďalší beh 59 → b71 > b70).
+- Kontrola vyhľadávania (D84) pri b69 dvakrát zlyhala na emulátore (raz emulátor ostal „offline“ pri 3 GB voľného
+  miesta, raz klepnutia podľa pozície pri prihlásení MAS trafili Chrome); tretí pokus aj b70 prešli — nie je to chyba psst.

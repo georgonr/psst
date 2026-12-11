@@ -1,1 +1,23 @@
-{}
+{
+ "android": {
+  "version": "27.01.0",
+  "build": 69,
+  "date": "20261211",
+  "note": "psst 27.01.0 test: psstCore LoRa (Meshtastic odstránený)",
+  "dir": "test-android",
+  "files": [
+   {
+    "name": "psst-test-android-20261211-b69-arm64.apk",
+    "sha256": "6fbe499d284a0109f96f65d837fb8cab39776d2728ebe01b1abd460e3d7692cd"
+   },
+   {
+    "name": "psst-test-android-20261211-b69-armv7.apk",
+    "sha256": "36e83dcb934329edce1a345ffa7bf19683f0682d34c016ab6c735dab3e63bf00"
+   },
+   {
+    "name": "psst-test-android-20261211-b69-x86_64.apk",
+    "sha256": "18478f5a4678d9470c013a672d79e698375df740c9776c03cf8a61b481f61655"
+   }
+  ]
+ }
+}
