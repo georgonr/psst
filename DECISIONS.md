@@ -2269,3 +2269,15 @@ nenahráva“).
 - Zoznam pripojených z `/_psst/ptt/members` (Android/web tokeny PushToTalk nemajú, ukazujú živý hovor).
 - Nešifrovaná udalosť slova (D145) a odolnosť voči neovereným zariadeniam.
 - Zvonenie: Android má vlastnú cestu (FCM + celá obrazovka); VoIP push zo servera je len pre iPhone.
+
+**D155 — Vydanie iOS 27.01.0 b16 a testy (R-2701-IOS2 D).**
+- **Prečo nevznikol b16 v R-2701-IOS:** limit 2 behov GitHub Actions bol vyčerpaný (kompilácia + vydanie b15); oprava
+  F ostala na vetve `r/27.01-ios-f` a čakala na súhlas s 3. behom. Teraz zlúčená do `r/27.01-ios2`.
+- **Build:** iOS 27.01.0 **b16** (psst-ios `psst` = `r/27.01-ios2` = 9027e31), GitHub Actions 1/3 (beh 48743602925,
+  preložil sa na prvý raz). ASC API: VALID, interná skupina psst (prístup ku všetkým buildom, `IN_BETA_TESTING`),
+  na kontrolu nič neodoslané. Účelové texty OK; `voip` aj `push-to-talk` v UIBackgroundModes.
+- **Testy:** `swift test` PsstPTT 112, PsstCallDiagnostics 17; server `test_ptt.py`, `test_voip.py`; naživo dočasné
+  účty `qa-2701ios2-a/b` (VoIP reťaz do APNs, members, pozvánka, vysielačka/skupina nezvonia), potom odhlásené,
+  izby zálohované `backups/qa-2701ios2-rooms-20261211-100218` a zmazané, účty deaktivované, ich tokeny odstránené.
+- **Neoverené (iPhone nebol pripojený):** hlas natívnej vysielačky (úroveň zvuku na prijímacej strane), ostanie
+  pripojenie po zamknutí/zatvorení, CallKit pri zamknutom telefóne — návod pre Geo v reporte.
