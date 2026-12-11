@@ -46,6 +46,7 @@ Every participant of a direct chat and every member of a group. By default the p
 - **Android** has no screen sharing button (a limitation of the call component from the upstream Element project).
 - **Android:** without the “full-screen notifications” permission, an incoming call on a locked phone shows only as a notification.
 - **Web:** an incoming call rings only while psst is open in the browser; otherwise you get at most a notification without content.
+- **iPhone:** a call between two people rings even when the app is closed and the phone is locked, from version 27.01.0 (build 16). The server then sends the iPhone Apple's system wake-up for calls (PushKit), which carries only the room, the caller's display name and whether it is a voice or video call – never message content. Group calls do not ring; they arrive as a notification. If the caller hangs up before you answer, the iPhone may keep ringing for a while (at most 45 seconds).
 - You cannot connect to a [walkie-talkie](/docs/en/walkie-talkie) during a call.
 
 ## Privacy: what is encrypted and what the server sees

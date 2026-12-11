@@ -92,7 +92,7 @@ V priamom rozhovore sa ikona ukáže, len ak je vysielačka zapnutá; inak použ
 
 | Platforma | Stav |
 |---|---|
-| iPhone | Áno. Používa systémovú funkciu Apple PushToTalk: systémové tlačidlo na hovorenie a zamknutá obrazovka ukazujú vysielačku a kto hovorí. |
+| iPhone | Áno. Používa systémovú funkciu Apple PushToTalk: systémové tlačidlo na hovorenie a zamknutá obrazovka ukazujú vysielačku a kto hovorí. Od 27.01.0 b16 je zvuk natívny (bez webovej vrstvy) a vysielačka ostáva pripojená aj po zamknutí alebo zatvorení aplikácie, kým neťuknete na **Odpojiť**. |
 | Android | Áno. Kým ste pripojení, beží na pozadí aj pri zamknutej obrazovke s trvalou notifikáciou „Vysielačka aktívna – <izba>“ s tlačidlami **Hovoriť** a **Odpojiť**. |
 | Web | Áno, len kým je okno alebo karta otvorená. Hovoríte tlačidlom alebo medzerníkom. |
 | Desktop (Windows, macOS) | Áno, rovnako ako web: len kým je okno aplikácie otvorené. |
@@ -102,9 +102,10 @@ V priamom rozhovore sa ikona ukáže, len ak je vysielačka zapnutá; inak použ
 - Hovoriť môže naraz len jeden človek, najviac 60 sekúnd v kuse.
 - Počas hovoru sa k vysielačke nedá pripojiť.
 - **Web a desktop:** po zatvorení okna alebo karty ste odpojení a nič nepočujete.
-- **iPhone:** zvuk beží v rovnakom komponente ako hovory. Či prehrávanie a vysielanie fungujú aj na pozadí a pri zamknutej obrazovke, zatiaľ nie je overené na zariadení. Ak to iOS zastaví, vysielačka funguje len pri otvorenej aplikácii.
+- **iPhone:** keď niekto začne hovoriť a váš iPhone je zamknutý alebo aplikácia zatvorená, systém ho zobudí a hlas sa prehrá. Prvá chvíľa vysielania sa pri prebúdzaní môže stratiť (pripojenie trvá niekoľko sekúnd); celé vysielanie nájdete v rozhovore ako hlasovú správu.
+- **Pozvánka:** ak niekto začne hovoriť vo vysielačke, ku ktorej na svojom iPhone nie ste pripojení, príde upozornenie **„X ťa volá na vysielačku“** s tlačidlom **Pripojiť** (najviac raz za 10 minút). Po pripojení ostávate pripojení. Na Androide a webe zatiaľ nie.
 - **Neoverené zariadenie vo vašom účte:** na iPhone vysielačka funguje ďalej a pod tlačidlom sa ukáže upozornenie; ťuknutím uvidíte zoznam zariadení s tlačidlami **Overiť** a **Odhlásiť**. Na Androide a webe vysielanie zlyhá s vysvetlením, kým zariadenie neoveríte alebo neodhlásite.
-- **iPhone – Diagnostika:** dlhé podržanie riadku so stavom (alebo ⓘ vedľa Odpojiť) ukáže stav mikrofónu, úroveň odosielaného a prijímaného zvuku a pripojenia; text sa dá skopírovať a poslať podpore.
+- **iPhone – Diagnostika:** dlhé podržanie riadku so stavom (alebo ⓘ vedľa Odpojiť) ukáže stav mikrofónu, úroveň odosielaného a prijímaného zvuku, pripojenie a šifrovacie kľúče; text sa dá skopírovať a poslať podpore. Je tam aj **Záložný režim (webová vrstva)** pre prípad, že natívny zvuk nefunguje.
 - **Android:** kým ste pripojení, beží služba s notifikáciou; na zariadeniach s prísnou úsporou batérie môže systém aplikáciu obmedziť (viac v časti [Notifikácie](/docs/sk/notifications)).
 - Staršie verzie psst (26.12) a iné Matrix aplikácie zobrazia vysielačku ako bežný šifrovaný rozhovor; hovoriť v nej nevedia.
 

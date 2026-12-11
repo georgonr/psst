@@ -2234,3 +2234,38 @@ nenahráva“).
   oprávnenie filtering u Apple ostáva vhodná (potom by zvonilo aj cez NSE), ale už nie je podmienkou.
 - Overené naživo dočasnými účtami `qa-2701ios2-a/b`: začiatok hovoru 1:1 → VoIP push do APNs (falošný token →
   `BadDeviceToken`, token zahodený), odchod z hovoru, vysielačka a skupina nezvonia, Synapse odpovedá 200.
+
+**D152 — Vysielačka na iPhone natívne (R-2701-IOS2 B, príčina 2).**
+- **Príčina nepočuteľného hlasu – odhad, nie zo zariadenia** (iPhone nebol pripojený k Macu): zvuk šiel cez skrytý
+  WKWebView s Element Call; pri PushToTalk systém aktivuje zvukovú reláciu sám a WebKit pri tom mikrofón aj prehrávanie
+  stráca (D144). Server LiveKit zvuk prenáša (web ↔ web úroveň 1,0, D149), takže chyba bola v iPhone vrstve.
+- **Riešenie:** webová vrstva preč. Zvuk ide cez Elementov natívny MatrixRTC/LiveKit stack, ktorý Element X už obsahuje
+  (balík `element-call-ios` 0.1.0-rc.15, jadro `matrix-rust-rtc` nad natívnym LiveKit SDK, členstvo
+  `org.matrix.msc3401.call.member` ako Element Web, kľúče E2EE ako Element Call web/Android). Namiesto LiveKit Swift SDK,
+  lebo samostatná výmena kľúčov MatrixRTC by bola nová, neoverená implementácia; Elementov stack je udržiavaný práve
+  kvôli kompatibilite s webom.
+- PushToTalk: zvukovú reláciu aktivuje len systém (`didActivate` → `startAudio`, `didDeactivate` → `stopAudio`);
+  pripojená vysielačka sa uloží a obnoví pri štarte (aj na pozadí po pushi PushToTalk alebo reštarte telefónu); kanál sa
+  opúšťa len po **Odpojiť**, odchode z izby alebo pri prichádzajúcom hovore. Stratené médium sa znovu pripája (1–30 s)
+  namiesto odpojenia. Push PushToTalk → `activeRemoteParticipant` → appka sa pripojí a prehrá hlas.
+- Záloha: v Diagnostike prepínač **Záložný režim (webová vrstva)** (starý spôsob), predvolene vypnutý.
+- Kto je pripojený: zoznam vysielačiek spája živý hovor a `/_psst/ptt/members` (D150), obnova každých 20 s.
+- **Riziká:** na zariadení neoverené; členstvo v hovore počas uspatia môže vypršať (SDK nemá oneskorené udalosti), preto
+  „pripojený“ berieme z registrácie PushToTalk; prvé chvíle vysielania pri prebúdzaní sa môžu stratiť.
+
+**D153 — Záznamy vysielania (R-2701-IOS2 C).**
+- Ukladá sa **každé** vlastné vysielanie (bez minimálnej dĺžky; limity neskôr): natívne AVAudioRecorder (AAC 48 kHz mono)
+  počas vysielania → existujúci prevod na Ogg Opus + priebeh vlny → šifrovaná hlasová správa v rozhovore.
+- **0:00:** časovač zobrazoval „m:ss“ orezaním, takže záznamy kratšie ako 1 s mali 0:00; a časová os brala dĺžku len z
+  bloku MSC1767, ktorý SDK posiela iba s priebehom vlny. Teraz dĺžka z počtu dekódovaných vzoriek (nikdy 0), časová os
+  padá späť na `info.duration`, a ak chýba aj tá, ukáže „–:––“ kým sa súbor nenačíta.
+- **Ikona vysielačky aj pri prijatých:** rozhoduje sa raz pri tvorbe položky časovej osi – podľa názvu súboru/tela
+  `psst-walkie-` (bez ohľadu na veľkosť písmen), inak podľa kľúča `eu.macet.psst.walkie_recording` v pôvodnom JSON
+  udalosti; záznam sa vždy zobrazí ako hlasová správa.
+
+**D154 — Čo sa prenesie na Android, web a desktop (R-2701-IOS2; v tejto dávke nezmenené).**
+- Pozvánka „X ťa volá na vysielačku“ (server ju zatiaľ posiela len na iPhone pushery) a Pripojiť z upozornenia.
+- Ukladanie vysielaní ako hlasových správ (D147) a ikona vysielačky podľa `psst-walkie-`/kľúča aj pri prijatých.
+- Zoznam pripojených z `/_psst/ptt/members` (Android/web tokeny PushToTalk nemajú, ukazujú živý hovor).
+- Nešifrovaná udalosť slova (D145) a odolnosť voči neovereným zariadeniam.
+- Zvonenie: Android má vlastnú cestu (FCM + celá obrazovka); VoIP push zo servera je len pre iPhone.

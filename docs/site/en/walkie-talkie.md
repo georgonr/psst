@@ -92,7 +92,7 @@ In a direct chat the icon appears only when the walkie-talkie is on; otherwise u
 
 | Platform | Status |
 |---|---|
-| iPhone | Yes. Uses Apple's PushToTalk: the system Talk button and the lock screen show the walkie-talkie and who is talking. |
+| iPhone | Yes. Uses Apple's PushToTalk: the system Talk button and the lock screen show the walkie-talkie and who is talking. From 27.01.0 b16 the audio is native (no web layer) and the walkie-talkie stays connected when the phone is locked or the app is closed, until you tap **Disconnect**. |
 | Android | Yes. While you are connected it runs in the background and with the screen locked, with an ongoing notification “Walkie-talkie active – <room>” with **Talk** and **Disconnect** buttons. |
 | Web | Yes, only while the window or tab is open. Talk with the button or the Space bar. |
 | Desktop (Windows, macOS) | Yes, same as the web: only while the app window is open. |
@@ -102,9 +102,10 @@ In a direct chat the icon appears only when the walkie-talkie is on; otherwise u
 - Only one person can talk at a time, for at most 60 seconds in one go.
 - You cannot connect to a walkie-talkie during a call.
 - **Web and desktop:** when you close the window or tab, you are disconnected and hear nothing.
-- **iPhone:** audio runs in the same component as calls. Whether playback and talking also work in the background and with the screen locked has not been verified on a device yet. If iOS stops it, the walkie-talkie works only while the app is open.
+- **iPhone:** when someone starts talking while your iPhone is locked or the app is closed, the system wakes it and the voice plays. The first moment of a transmission can be lost while waking (connecting takes a few seconds); the whole transmission is in the chat as a voice message.
+- **Invitation:** when someone starts talking in a walkie-talkie you have not joined on your iPhone, you get the notification **“X is calling you on the walkie-talkie”** with a **Join** button (at most once every 10 minutes). Once joined, you stay joined. Not yet on Android and web.
 - **Unverified device in your account:** on iPhone the walkie-talkie keeps working and a notice appears under the button; tap it to see the list of devices with **Verify** and **Sign out**. On Android and web transmitting fails with an explanation until you verify or sign out the device.
-- **iPhone – Diagnostics:** long-press the status line (or ⓘ next to Disconnect) to see the microphone state, the sent and received audio level and the connection; the text can be copied and sent to support.
+- **iPhone – Diagnostics:** long-press the status line (or ⓘ next to Disconnect) to see the microphone state, the sent and received audio level, the connection and the encryption keys; the text can be copied and sent to support. It also has **Fallback mode (web layer)** in case native audio does not work.
 - **Android:** while you are connected, a service with a notification runs; on phones with strict battery saving the system may restrict the app (see [Notifications](/docs/en/notifications)).
 - Older psst versions (26.12) and other Matrix apps show a walkie-talkie as an ordinary encrypted chat; they cannot talk in it.
 

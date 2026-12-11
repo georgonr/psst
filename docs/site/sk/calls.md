@@ -46,6 +46,7 @@ Každý účastník priameho rozhovoru a každý člen skupiny. Server psst pred
 - **Android** nemá tlačidlo na zdieľanie obrazovky (obmedzenie komponentu hovorov z pôvodného projektu Element).
 - **Android:** bez povolenia „upozornenia na celú obrazovku“ sa prichádzajúci hovor pri zamknutom telefóne ukáže len ako notifikácia.
 - **Web:** prichádzajúci hovor zazvoní, len keď je psst v prehliadači otvorená; inak dostanete nanajvýš upozornenie bez obsahu.
+- **iPhone:** hovor medzi dvoma ľuďmi zvoní aj pri zatvorenej aplikácii a zamknutom telefóne od verzie 27.01.0 (build 16). Server vtedy pošle iPhonu systémové prebudenie pre hovory (Apple PushKit), ktoré obsahuje len izbu, zobrazované meno volajúceho a či ide o hlasový alebo video hovor – nikdy obsah správ. Hovory v skupinách nezvonia, prídu ako upozornenie. Ak volajúci zloží skôr, než prijmete, iPhone môže chvíľu zvoniť ďalej (najviac 45 sekúnd).
 - Počas hovoru sa nedá pripojiť k [vysielačke](/docs/sk/walkie-talkie).
 
 ## Súkromie: čo je šifrované a čo vidí server
