@@ -1,0 +1,107 @@
+# PSST (D163–D165, WALKIE-FIX + LORA-UI 27.01.0): verification before an iOS TestFlight build, on the simulator with
+# the public Xcode from ci/ios-public-xcode.json:
+#   1. the app (scheme ElementX) builds for the simulator — the app glue compiles under Swift 6;
+#   2. PsstPTT package tests on iOS (incl. „a connect with an unreachable server ends with an error within 15 s“);
+#   3. PsstCore package tests on iOS, with the LoRa screen snapshots (PNG, light + dark, Slovak) as an artifact.
+# Every step runs; the job fails if any failed. The fork's own GitHub workflows don't run (Actions are off there).
+name: iOS verify
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "georgonr/psst-ios ref"
+        default: psst
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: xcode-27
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: psst
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: georgonr/psst-ios
+          ref: ${{ inputs.ref }}
+          path: ios
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+          persist-credentials: false
+      - name: Gate — no matrix.to links in the sources (D111)
+        working-directory: ios
+        run: bash scripts/psst-check-no-matrix-to.sh
+      - name: Select public Xcode
+        run: psst/scripts/ios/select-xcode.sh psst/ci/ios-public-xcode.json
+      - name: Tools + project
+        working-directory: ios
+        run: |
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          brew install xcodegen
+          mkdir -p "$RUNNER_TEMP/shims" "$RUNNER_TEMP/out/lora-ui"
+          for t in swiftlint swiftformat; do printf '#!/bin/sh\nexit 0\n' > "$RUNNER_TEMP/shims/$t"; chmod +x "$RUNNER_TEMP/shims/$t"; done
+          echo "$RUNNER_TEMP/shims" >> "$GITHUB_PATH"
+          xcodegen
+          SIM=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in sorted(d.items(),reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone') and x['name'].endswith('Pro')))")
+          echo "SIM=$SIM" >> "$GITHUB_ENV"
+          xcrun simctl list devices | grep "$SIM" || true
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/spm
+          key: spm-${{ hashFiles('ios/project.yml') }}
+          restore-keys: spm-
+      - name: 1 — app builds for the simulator
+        id: app
+        continue-on-error: true
+        working-directory: ios
+        run: |
+          xcodebuild build -project ElementX.xcodeproj -scheme ElementX -configuration Debug -destination "platform=iOS Simulator,id=$SIM" \
+            -derivedDataPath "$RUNNER_TEMP/dd" -clonedSourcePackagesDirPath "$RUNNER_TEMP/spm" \
+            -skipPackagePluginValidation -skipMacroValidation COMPILER_INDEX_STORE_ENABLE=NO ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO PROVISIONING_PROFILE_SPECIFIER= \
+            DEVELOPMENT_TEAM=PSSTSIMULA > "$RUNNER_TEMP/out/app.log" 2>&1 && rc=0 || rc=$?
+          grep -E "error:|\*\* BUILD" "$RUNNER_TEMP/out/app.log" | sort -u | tail -60
+          [ $rc -eq 0 ] || exit $rc
+      - name: 2 — PsstPTT tests on iOS
+        id: ptt
+        continue-on-error: true
+        working-directory: ios/Components/PsstPTT
+        run: |
+          SCHEME=$(xcodebuild -list -json 2>/dev/null | python3 -c "import json,sys;s=json.load(sys.stdin)['workspace']['schemes'];print(next((x for x in s if x.endswith('-Package')),s[0]))")
+          echo "scheme: $SCHEME"
+          xcodebuild test -scheme "$SCHEME" -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath "$RUNNER_TEMP/dd-ptt" \
+            -skipPackagePluginValidation -skipMacroValidation > "$RUNNER_TEMP/out/ptt.log" 2>&1 && rc=0 || rc=$?
+          grep -E "Test run with|✘|✔ Test (unreachable|hanging)|error:|\*\* TEST" "$RUNNER_TEMP/out/ptt.log" | tail -60
+          [ $rc -eq 0 ] || exit $rc
+      - name: 3 — PsstCore tests on iOS + LoRa screenshots
+        id: core
+        continue-on-error: true
+        working-directory: ios/Components/PsstCore
+        env:
+          TEST_RUNNER_PSST_SNAPSHOT_DIR: ${{ runner.temp }}/out/lora-ui
+        run: |
+          SCHEME=$(xcodebuild -list -json 2>/dev/null | python3 -c "import json,sys;s=json.load(sys.stdin)['workspace']['schemes'];print(next((x for x in s if x.endswith('-Package')),s[0]))")
+          echo "scheme: $SCHEME"
+          xcodebuild test -scheme "$SCHEME" -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath "$RUNNER_TEMP/dd-core" \
+            -testLanguage sk -testRegion SK -skipPackagePluginValidation -skipMacroValidation \
+            > "$RUNNER_TEMP/out/core.log" 2>&1 && rc=0 || rc=$?
+          grep -E "Test run with|Executed [0-9]+ test|Test Suite .*(passed|failed)|✘|error:|failed \(|\*\* TEST" "$RUNNER_TEMP/out/core.log" | tail -60
+          ls -la "$TEST_RUNNER_PSST_SNAPSHOT_DIR" || true
+          [ $rc -eq 0 ] || exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-verify
+          path: ${{ runner.temp }}/out
+          retention-days: 14
+      - name: Result
+        run: |
+          echo "app: ${{ steps.app.outcome }}  ptt: ${{ steps.ptt.outcome }}  core: ${{ steps.core.outcome }}"
+          [ "${{ steps.app.outcome }}" = success ] && [ "${{ steps.ptt.outcome }}" = success ] && [ "${{ steps.core.outcome }}" = success ]
